@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <script>
       try {
-        // Mantener sincronizado con STORAGE_VERSION en src/lib/storage.ts.
+        // Mantener sincronizado con STORAGE_VERSION y CLAVES en src/lib/storage.ts.
         const version = 1;
         const clave = "odonto-plan:paleta";
         const paleta =
@@ -26,6 +26,7 @@
     </script>
     <script>
       try {
+        // Mantener sincronizado con CLAVES.viewport y MIN_ZOOM/MAX_ZOOM de src/lib/graph/layout.ts.
         const { x, y, zoom } = JSON.parse(localStorage.getItem("odonto-plan:viewport:v1"));
         if ([x, y, zoom].every(Number.isFinite) && zoom >= 0.4 && zoom <= 1) {
           document.documentElement.style.setProperty(
@@ -37,7 +38,7 @@
       } catch {}
       document.documentElement.dataset.progresoPendiente = "";
       try {
-        // Mantener sincronizado con INTRO_VISTA_STORAGE_KEY en src/lib/components/IntroduccionPlan.svelte.
+        // Mantener sincronizado con CLAVES.introVista en src/lib/storage.ts.
         if (localStorage.getItem("odonto-plan:intro-vista:v1") !== null) {
           document.documentElement.dataset.introVista = "";
         }

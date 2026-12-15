@@ -5,10 +5,7 @@
   import Tooth from "@withicons/svelte/kawaii/icons/tooth";
   import { onMount } from "svelte";
   import { cubicOut } from "svelte/easing";
-  import { guardarPersistido, leerPersistido } from "#lib/storage.js";
-
-  // Mantener sincronizada con la clave del script de src/app.html.
-  const INTRO_VISTA_STORAGE_KEY = "odonto-plan:intro-vista";
+  import { CLAVES, fueVisto, marcarVisto } from "#lib/storage.js";
 
   // Se prerenderiza abierta (también la ve Google); app.html la oculta antes del primer paint
   // si ya fue vista, y acá se quita del DOM al hidratar.
@@ -23,14 +20,11 @@
     diente && motion(diente, "tooth", { trigger: "once", preset });
 
   onMount(() => {
-    try {
-      if (leerPersistido(INTRO_VISTA_STORAGE_KEY) !== null) {
-        cerrada = true;
-        onlista();
-        return;
-      }
-    } catch {
-      // Sin acceso a localStorage: se muestra siempre.
+    // Sin acceso a localStorage cuenta como no vista: se muestra siempre.
+    if (fueVisto(CLAVES.introVista)) {
+      cerrada = true;
+      onlista();
+      return;
     }
     mover("bounce");
     botonEmpezar?.focus({ preventScroll: true });
@@ -48,11 +42,7 @@
 
   const cerrar = () => {
     cerrada = true;
-    try {
-      guardarPersistido(INTRO_VISTA_STORAGE_KEY, "1");
-    } catch {
-      // Sin acceso a localStorage: no se recuerda.
-    }
+    marcarVisto(CLAVES.introVista);
   };
 </script>
 

@@ -1,6 +1,5 @@
 <script lang="ts">
   import { browser } from "$app/env";
-  import { AYUDA_VISTA_STORAGE_KEY } from "$app/env/public";
   import X from "@withicons/svelte/kawaii/icons/close";
   import CloudUpload from "@withicons/svelte/kawaii/icons/cloud-upload";
   import HelpCircle from "@withicons/svelte/kawaii/icons/help-circle";
@@ -11,7 +10,7 @@
   import { track } from "#lib/analytics.js";
   import { animar } from "#lib/ui/animar.js";
   import graph from "#lib/graph/state.svelte.js";
-  import { guardarPersistido, leerPersistido } from "#lib/storage.js";
+  import { CLAVES, guardarPersistido, leerPersistido } from "#lib/storage.js";
 
   // Primera visita: el popup se abre solo.
   let abierto = $state(false);
@@ -80,8 +79,8 @@
   onMount(() => {
     if (!browser) return;
     try {
-      if (leerPersistido(AYUDA_VISTA_STORAGE_KEY) === null) {
-        guardarPersistido(AYUDA_VISTA_STORAGE_KEY, "1");
+      if (leerPersistido(CLAVES.ayudaVista) === null) {
+        guardarPersistido(CLAVES.ayudaVista, "1");
         abierto = true;
       }
     } catch {

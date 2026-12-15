@@ -8,9 +8,9 @@ export const PALETAS = [
 export type PaletaId = (typeof PALETAS)[number]["id"];
 
 export const PALETA_POR_DEFECTO: PaletaId = "default";
-export const PALETA_STORAGE_KEY = "odonto-plan:paleta";
 
 // Conservar las preferencias guardadas antes del cambio de identificadores.
+// Mantener sincronizado con el script de paleta de src/app.html.
 export const PALETAS_LEGACY: Record<string, PaletaId> = {
   oceano: "blue-amber",
   bosque: "emerald-lime",

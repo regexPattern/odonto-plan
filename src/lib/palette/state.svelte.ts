@@ -1,18 +1,12 @@
 import { browser } from "$app/env";
 import { registrarPreferencias, track } from "#lib/analytics.js";
-import { guardarPersistido, leerPersistido } from "#lib/storage.js";
-import {
-  esPaletaId,
-  PALETAS_LEGACY,
-  PALETA_POR_DEFECTO,
-  PALETA_STORAGE_KEY,
-  type PaletaId,
-} from "./index.js";
+import { CLAVES, guardarPersistido, leerPersistido } from "#lib/storage.js";
+import { esPaletaId, PALETAS_LEGACY, PALETA_POR_DEFECTO, type PaletaId } from "./index.js";
 
 const inicial = (): PaletaId => {
   if (!browser) return PALETA_POR_DEFECTO;
   try {
-    const guardada = leerPersistido(PALETA_STORAGE_KEY);
+    const guardada = leerPersistido(CLAVES.paleta);
     if (esPaletaId(guardada)) return guardada;
     return typeof guardada === "string" && Object.hasOwn(PALETAS_LEGACY, guardada)
       ? PALETAS_LEGACY[guardada]
@@ -28,7 +22,7 @@ class PaletaState {
   elegir(id: PaletaId) {
     this.actual = id;
     document.documentElement.dataset.palette = id;
-    guardarPersistido(PALETA_STORAGE_KEY, id);
+    guardarPersistido(CLAVES.paleta, id);
     registrarPreferencias({ paleta: id });
     track({ nombre: "paleta_elegida", paleta: id });
   }

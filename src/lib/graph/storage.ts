@@ -1,13 +1,12 @@
 import { browser } from "$app/env";
-import { MATERIAS_APROBADAS_STORAGE_KEY } from "$app/env/public";
 import type { MateriaAprobada } from "#lib/graph/index.js";
-import { guardarPersistido, leerPersistido } from "#lib/storage.js";
+import { CLAVES, guardarPersistido, leerPersistido } from "#lib/storage.js";
 
 export const cargarMateriasAprobadas = (): MateriaAprobada[] | null => {
   if (!browser) return null;
 
   try {
-    const datosPersistidos = leerPersistido(MATERIAS_APROBADAS_STORAGE_KEY);
+    const datosPersistidos = leerPersistido(CLAVES.materiasAprobadas);
     if (datosPersistidos === null) return null;
 
     const datos: unknown = JSON.parse(datosPersistidos);
@@ -25,5 +24,5 @@ export const cargarMateriasAprobadas = (): MateriaAprobada[] | null => {
 };
 
 export const guardarMateriasAprobadas = (materiasAprobadas: MateriaAprobada[]) => {
-  guardarPersistido(MATERIAS_APROBADAS_STORAGE_KEY, JSON.stringify(materiasAprobadas));
+  guardarPersistido(CLAVES.materiasAprobadas, JSON.stringify(materiasAprobadas));
 };
