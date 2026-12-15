@@ -8,6 +8,7 @@
   } from "#lib/plan/calificacion.js";
   import { guardarMateriasAprobadas } from "#lib/plan/storage.js";
   import { animar } from "#lib/ui/animar.js";
+  import { ICONO, mascota } from "#lib/ui/iconos.js";
 
   let materiaSeleccionada = $derived(graph.materiaSeleccionada);
   let calificacion = $derived(materiaSeleccionada?.calificacion ?? null);
@@ -95,24 +96,22 @@
     </h1>
     <div class="grid grid-cols-2 gap-2 sm:grid-cols-1">
       <div class="wm-trigger flex items-start gap-2">
-        <span class="flex shrink-0" use:animar={{ nombre: "calendar" }}>
-          <Calendar size={24} aria-hidden="true" />
+        <span class="mt-0.5 flex shrink-0" use:animar={{ nombre: "calendar" }}>
+          <Calendar {...ICONO.titulo} aria-hidden="true" />
         </span>
         <div><span class="font-medium">Duración:</span> {materiaSeleccionada.duracion}</div>
       </div>
       <div class="wm-trigger flex items-start gap-2">
-        <span class="flex shrink-0" use:animar={{ nombre: "clock", preset: "wiggle" }}>
-          <Clock size={24} aria-hidden="true" />
+        <span class="mt-0.5 flex shrink-0" use:animar={{ nombre: "clock", preset: "wiggle" }}>
+          <Clock {...ICONO.titulo} aria-hidden="true" />
         </span>
         <div><span class="font-medium">Carga horaria:</span> {materiaSeleccionada.horas}</div>
       </div>
     </div>
     <div>
       <div class="wm-trigger mb-2 flex items-start gap-2">
-        <span class="flex size-6 shrink-0 items-center justify-center" aria-hidden="true">
-          <span class="flex shrink-0" use:animar={{ nombre: "star", preset: "pop" }}>
-            <Star size={28} />
-          </span>
+        <span class="mt-0.5 flex shrink-0" use:animar={{ nombre: "star", preset: "pop" }}>
+          <Star {...ICONO.titulo} aria-hidden="true" />
         </span>
         <label for="calificacion" class="font-medium">Calificación</label>
       </div>
@@ -158,7 +157,7 @@
             style:left={ubicacion(aPosicion(calificacion))}
             aria-hidden="true"
           >
-            <Tooth size={24} />
+            <Tooth {...mascota(24)} />
           </span>
         </div>
       {/key}

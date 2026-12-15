@@ -10,6 +10,7 @@
   } from "#lib/plan/progreso.js";
   import { lanzarConfetti } from "#lib/ui/confetti.js";
   import { escucharAyuda, escucharClicEnCanvas, EVENTOS_AYUDA } from "#lib/ui/eventos.js";
+  import { ICONO, mascota } from "#lib/ui/iconos.js";
 
   let { cargando = false }: { cargando?: boolean } = $props();
 
@@ -89,7 +90,7 @@
         role="status"
       >
         <Cargador
-          size={16}
+          {...ICONO.texto}
           class="animate-spin text-texto-tenue motion-reduce:animate-none"
           aria-hidden="true"
         />
@@ -119,7 +120,7 @@
           style:left="calc(12px + (100% - 24px) * var(--p))"
           aria-hidden="true"
         >
-          <Tooth size={24} />
+          <Tooth {...mascota(24)} />
         </span>
       </div>
       <button

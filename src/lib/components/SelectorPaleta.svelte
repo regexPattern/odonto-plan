@@ -8,6 +8,7 @@
   import PanelPopover from "#lib/components/PanelPopover.svelte";
   import { PALETAS } from "#lib/palette/index.js";
   import paleta from "#lib/palette/state.svelte.js";
+  import { ICONO } from "#lib/ui/iconos.js";
 
   const MODOS = [
     { id: "system", nombre: "Auto", Icono: Monitor, ajuste: "" },
@@ -44,7 +45,7 @@
           aria-pressed={userPrefersMode.current === id}
           onclick={() => elegirModo(id)}
         >
-          <Icono size={16} aria-hidden="true" class="shrink-0 text-link-fuerte {ajuste}" />
+          <Icono {...ICONO.texto} aria-hidden="true" class="shrink-0 text-link-fuerte {ajuste}" />
           {nombre}
         </button>
       {/each}

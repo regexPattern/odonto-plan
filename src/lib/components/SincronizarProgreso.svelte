@@ -22,6 +22,7 @@
   import { codificar, crearEnlace, decodificar, PREFIJO_FRAGMENTO } from "#lib/sync/codigo.js";
   import { Copiado } from "#lib/ui/copiado.svelte.js";
   import { escucharAyuda, EVENTOS_AYUDA } from "#lib/ui/eventos.js";
+  import { ICONO } from "#lib/ui/iconos.js";
   import { seguirTeclado } from "#lib/ui/seguir-teclado.js";
   import { tabulable } from "#lib/ui/tabulable.js";
 
@@ -174,9 +175,9 @@
       <span class="block truncate">{texto}</span>
     </TextoCopiado>
     {#if copiado}
-      <ClipboardCheck size={16} aria-hidden="true" class="shrink-0 text-link-fuerte" />
+      <ClipboardCheck {...ICONO.texto} aria-hidden="true" class="shrink-0 text-link-fuerte" />
     {:else}
-      <Clipboard size={16} aria-hidden="true" class="shrink-0" />
+      <Clipboard {...ICONO.texto} aria-hidden="true" class="shrink-0" />
     {/if}
     <span class="sr-only" role="status">
       {copiado ? `${etiqueta} copiado al portapapeles` : `Copiar ${etiqueta.toLowerCase()}`}
@@ -199,7 +200,7 @@
     role="note"
   >
     <AlertTriangle
-      size={18}
+      {...ICONO.texto}
       aria-hidden="true"
       class="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400"
     />
@@ -222,7 +223,7 @@
         value="enviar"
         class="flex items-center justify-center gap-1.5 px-2 py-2 text-sm font-medium hover:bg-hover data-[state=active]:bg-seleccion"
       >
-        <FileUp size={16} aria-hidden="true" class="shrink-0 text-link-fuerte" />
+        <FileUp {...ICONO.texto} aria-hidden="true" class="shrink-0 text-link-fuerte" />
         Enviar
       </Tabs.Trigger>
       <Tabs.Trigger
@@ -230,7 +231,7 @@
         value="recibir"
         class="flex items-center justify-center gap-1.5 px-2 py-2 text-sm font-medium hover:bg-hover data-[state=active]:bg-seleccion"
       >
-        <FileDown size={16} aria-hidden="true" class="shrink-0 text-link-fuerte" />
+        <FileDown {...ICONO.texto} aria-hidden="true" class="shrink-0 text-link-fuerte" />
         Recibir
       </Tabs.Trigger>
     </Tabs.List>
@@ -269,7 +270,7 @@
               >
                 {#each dientes as { retraso }}
                   <DienteSolido
-                    size={16}
+                    {...ICONO.texto}
                     aria-hidden="true"
                     class="text-pista motion-safe:animate-qr-onda"
                     style="animation-delay: {retraso - 1.4}s"
@@ -314,7 +315,7 @@
             <label class="block text-sm" for="sync-entrada">Pegá un enlace o código</label>
             <div class="relative">
               <Hash
-                size={16}
+                {...ICONO.texto}
                 aria-hidden="true"
                 class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2"
               />
@@ -340,10 +341,10 @@
                 class="mt-4 flex w-full items-center justify-center gap-1.5 border border-border-aprobada bg-bg-aprobada px-3 py-2 text-sm font-medium text-fg-aprobada motion-safe:animate-qr-aparecer"
               >
                 {#if confirmacion === "recibido"}
-                  <ThumbsUp size={18} aria-hidden="true" class="shrink-0" />
+                  <ThumbsUp {...ICONO.texto} aria-hidden="true" class="shrink-0" />
                   ¡Progreso recibido!
                 {:else}
-                  <History size={18} aria-hidden="true" class="shrink-0" />
+                  <History {...ICONO.texto} aria-hidden="true" class="shrink-0" />
                   ¡Progreso revertido!
                 {/if}
               </div>
@@ -353,7 +354,7 @@
                 class="mt-4 flex w-full cursor-pointer items-center justify-center gap-1.5 border border-border-aprobada bg-bg-aprobada px-3 py-2 text-sm font-medium text-fg-aprobada transition-[filter] hover:brightness-110"
                 onclick={recibir}
               >
-                <ThumbsUp size={18} aria-hidden="true" class="shrink-0" />
+                <ThumbsUp {...ICONO.texto} aria-hidden="true" class="shrink-0" />
                 <span>
                   Recibir progreso con
                   <span class="tabular-nums">{previa.length}</span>
@@ -366,7 +367,7 @@
                 class="mt-4 flex w-full cursor-pointer items-center justify-center gap-1.5 border border-border-desbloqueada bg-bg-desbloqueada px-3 py-2 text-sm font-medium text-fg-desbloqueada transition-[filter] hover:brightness-110"
                 onclick={deshacer}
               >
-                <History size={18} aria-hidden="true" class="shrink-0" />
+                <History {...ICONO.texto} aria-hidden="true" class="shrink-0" />
                 Revertir a mi progreso anterior
               </button>
             {/if}

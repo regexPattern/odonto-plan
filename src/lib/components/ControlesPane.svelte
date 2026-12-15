@@ -8,6 +8,7 @@
   import graph from "#lib/graph/state.svelte.js";
   import { cargarViewport } from "#lib/graph/viewport.js";
   import { indiceAnioActual } from "#lib/plan/progreso.js";
+  import { ICONO } from "#lib/ui/iconos.js";
 
   const flow = useSvelteFlow();
   const { setViewport, zoomIn, zoomOut } = flow;
@@ -45,7 +46,7 @@
     title="Acercar"
     onclick={() => zoomIn(options)}
   >
-    <ZoomIn size={24} />
+    <ZoomIn {...ICONO.control} />
   </button>
   <button
     type="button"
@@ -54,7 +55,7 @@
     title="Alejar"
     onclick={() => zoomOut(options)}
   >
-    <ZoomOut size={24} />
+    <ZoomOut {...ICONO.control} />
   </button>
   <button
     type="button"
@@ -63,6 +64,6 @@
     title="Restablecer vista"
     onclick={() => restablecerVista()}
   >
-    <RotateCcw size={24} />
+    <RotateCcw {...ICONO.control} />
   </button>
 </div>

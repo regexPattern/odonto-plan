@@ -12,6 +12,7 @@
   import PanelPopover from "#lib/components/PanelPopover.svelte";
   import TextoCopiado from "#lib/components/TextoCopiado.svelte";
   import { Copiado } from "#lib/ui/copiado.svelte.js";
+  import { ICONO } from "#lib/ui/iconos.js";
 
   const portapapeles = new Copiado<"correo">();
   const copiado = $derived(portapapeles.actual === "correo");
@@ -55,7 +56,7 @@
             />
           </svg>
           <span class="flex-1">LinkedIn</span>
-          <ArrowUpRight size={16} aria-hidden="true" />
+          <ArrowUpRight {...ICONO.texto} aria-hidden="true" />
           <span class="sr-only">(abre en una pestaña nueva)</span>
         </a>
       </li>
@@ -73,7 +74,7 @@
             />
           </svg>
           <span class="flex-1">GitHub</span>
-          <ArrowUpRight size={16} aria-hidden="true" />
+          <ArrowUpRight {...ICONO.texto} aria-hidden="true" />
           <span class="sr-only">(abre en una pestaña nueva)</span>
         </a>
       </li>
@@ -84,9 +85,9 @@
           class="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-hover focus-visible:-outline-offset-2"
         >
           {#if copiado}
-            <MailCheck size={16} aria-hidden="true" class="shrink-0 text-link-fuerte" />
+            <MailCheck {...ICONO.texto} aria-hidden="true" class="shrink-0 text-link-fuerte" />
           {:else}
-            <Mail size={16} aria-hidden="true" class="shrink-0" />
+            <Mail {...ICONO.texto} aria-hidden="true" class="shrink-0" />
           {/if}
           <TextoCopiado {copiado} class="flex-1">{CORREO}</TextoCopiado>
           <span class="sr-only" role="status">

@@ -6,6 +6,7 @@
   import { onMount } from "svelte";
   import { cubicOut } from "svelte/easing";
   import { CLAVES, fueVisto, marcarVisto } from "#lib/storage.js";
+  import { ICONO, mascota } from "#lib/ui/iconos.js";
 
   // Se prerenderiza abierta (también la ve Google); app.html la oculta antes del primer paint
   // si ya fue vista, y acá se quita del DOM al hidratar.
@@ -68,7 +69,7 @@
         onclick={() => mover("jelly")}
         class="intro-icono block cursor-pointer"
       >
-        <span bind:this={diente} class="muela flex"><Tooth size={96} strokeWidth={1.4} /></span>
+        <span bind:this={diente} class="muela flex"><Tooth {...mascota(96)} /></span>
       </button>
       <div class="intro-texto grid">
         <div class="-mx-1.5 -mb-1.5 min-h-0 overflow-hidden px-1.5 pb-1.5">
@@ -79,7 +80,7 @@
                 <span class="font-medium tracking-tight text-texto">OdontoPlan</span>
               </span>
               <span bind:this={fiesta} class="flex shrink-0 text-amber-500"
-                ><PartyPopper size={28} aria-hidden="true" /></span
+                ><PartyPopper {...ICONO.control} aria-hidden="true" /></span
               >
             </p>
             <hr class="my-4 border-borde" />
@@ -105,7 +106,7 @@
             class="group mt-6 inline-flex cursor-pointer items-center gap-2 rounded-full bg-texto px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-texto/85 focus-visible:outline-2 focus-visible:outline-offset-2 dark:text-zinc-900"
           >
             Empezar
-            <ArrowRight size={18} aria-hidden="true" class="intro-flecha" />
+            <ArrowRight {...ICONO.texto} aria-hidden="true" class="intro-flecha" />
           </button>
         </div>
       </div>

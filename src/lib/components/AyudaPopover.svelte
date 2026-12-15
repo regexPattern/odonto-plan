@@ -14,6 +14,7 @@
     EVENTOS_AYUDA,
     type EventoAyuda,
   } from "#lib/ui/eventos.js";
+  import { ICONO } from "#lib/ui/iconos.js";
 
   let abierto = $state(false);
 
@@ -116,7 +117,7 @@
           }}
           class="flex w-full cursor-pointer items-start gap-2 p-1.5 text-left text-sm hover:bg-hover focus-visible:-outline-offset-2"
         >
-          <Icono size={24} class="shrink-0" aria-hidden="true" />
+          <Icono {...ICONO.texto} class="mt-0.5 shrink-0" aria-hidden="true" />
           <span>{opcion.texto}</span>
         </button>
       </li>

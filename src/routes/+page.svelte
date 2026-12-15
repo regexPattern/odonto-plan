@@ -1,6 +1,6 @@
 <script lang="ts">
-  import "@xyflow/svelte/dist/style.css";
   import CloudUpload from "@withicons/svelte/kawaii/icons/cloud-upload";
+  import "@xyflow/svelte/dist/style.css";
   import { Background, Panel, SvelteFlow } from "@xyflow/svelte";
   import { mode } from "mode-watcher";
   import { onMount, tick } from "svelte";
@@ -20,6 +20,7 @@
   import { guardarViewport, VISTA_CBC } from "#lib/graph/viewport.js";
   import { cargarMateriasAprobadas } from "#lib/plan/storage.js";
   import { NOMBRE_SITIO } from "#lib/sitio.js";
+  import { ICONO } from "#lib/ui/iconos.js";
   import { siguienteFrame } from "#lib/ui/pantalla.js";
 
   let viewport = $state({ ...VISTA_CBC });
@@ -106,7 +107,7 @@
           {:else}
             <!-- Reserva el lugar del botón (mismo tamaño) para que no salte al montarse. -->
             <button class="boton-herramienta" disabled aria-hidden="true" tabindex="-1">
-              <span class="flex shrink-0"><CloudUpload size={24} /></span>
+              <span class="flex shrink-0"><CloudUpload {...ICONO.control} /></span>
             </button>
           {/if}
           <SelectorPaleta />

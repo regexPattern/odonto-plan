@@ -5,6 +5,7 @@
   import type { Snippet } from "svelte";
   import type { Attachment } from "svelte/attachments";
   import { animar } from "#lib/ui/animar.js";
+  import { ICONO } from "#lib/ui/iconos.js";
 
   // Botón de la barra de herramientas que abre un panel flotante con título y botón de cerrar.
   type Props = {
@@ -41,7 +42,7 @@
 
 <Popover.Root bind:open {onOpenChange}>
   <Popover.Trigger class="boton-herramienta wm-trigger" aria-label={etiqueta} title={etiqueta}>
-    <span class="flex shrink-0" use:animar={animacion}><Icono size={24} /></span>
+    <span class="flex shrink-0" use:animar={animacion}><Icono {...ICONO.control} /></span>
   </Popover.Trigger>
   <Popover.Portal>
     <Popover.Content
@@ -57,10 +58,10 @@
         aria-label="Cerrar"
         class="absolute top-2 right-2 flex size-7 items-center justify-center text-texto hover:bg-hover"
       >
-        <X size={18} aria-hidden="true" />
+        <X {...ICONO.titulo} aria-hidden="true" />
       </Popover.Close>
       <h2 id={idTitulo} class="flex items-center gap-2 text-base font-medium sm:text-xl">
-        <Icono size={24} aria-hidden="true" class="shrink-0 text-link-fuerte" />
+        <Icono {...ICONO.titulo} aria-hidden="true" class="shrink-0 text-link-fuerte" />
         {titulo}
       </h2>
       {@render children()}
