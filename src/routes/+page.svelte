@@ -10,6 +10,7 @@
   import EnlacesSociales from "#lib/components/EnlacesSociales.svelte";
   import IntroduccionPlan from "#lib/components/IntroduccionPlan.svelte";
   import MateriaSeleccionada from "#lib/components/MateriaSeleccionada.svelte";
+  import Metadatos from "#lib/components/Metadatos.svelte";
   import ProgresoCarrera from "#lib/components/ProgresoCarrera.svelte";
   import SelectorPaleta from "#lib/components/SelectorPaleta.svelte";
   import SincronizarProgreso from "#lib/components/SincronizarProgreso.svelte";
@@ -18,21 +19,9 @@
   import graph from "#lib/graph/state.svelte.js";
   import { guardarViewport, VISTA_CBC } from "#lib/graph/viewport.js";
   import { cargarMateriasAprobadas } from "#lib/plan/storage.js";
+  import { NOMBRE_SITIO } from "#lib/sitio.js";
+  import { siguienteFrame } from "#lib/ui/pantalla.js";
 
-  const SITE_NAME = "OdontoPlan";
-  const TITLE = `Plan de estudios y correlativas de Odontología UBA | ${SITE_NAME}`;
-  const DESCRIPTION =
-    "Plan de estudios y correlativas de Odontología UBA. Marcá tus materias aprobadas y mirá cuánto te falta para recibirte.";
-  const CANONICAL_URL = "https://odonto-plan.carlosecp.com/";
-  // Datos estructurados WebSite: Google los usa para el nombre del sitio en los resultados.
-  const WEBSITE_JSON_LD = JSON.stringify({
-    "@context": "https://schema.org",
-    "@type": "WebSite",
-    name: SITE_NAME,
-    alternateName: ["Odonto Plan", "OdontoPlan UBA"],
-    url: CANONICAL_URL,
-    inLanguage: "es-AR",
-  });
   let viewport = $state({ ...VISTA_CBC });
   let controles: ControlesPane | undefined = $state();
 
@@ -44,9 +33,10 @@
     const materiasAprobadas = cargarMateriasAprobadas();
     if (materiasAprobadas !== null) graph.materiasAprobadas = materiasAprobadas;
     cargado = true;
+    // Dos frames: que el estado real ya esté pintado antes de quitar el estilo provisorio.
     await tick();
-    await new Promise(requestAnimationFrame);
-    await new Promise(requestAnimationFrame);
+    await siguienteFrame();
+    await siguienteFrame();
     delete document.documentElement.dataset.progresoPendiente;
   });
 
@@ -57,32 +47,7 @@
   }
 </script>
 
-<svelte:head>
-  <title>{TITLE}</title>
-  <link rel="canonical" href={CANONICAL_URL} />
-  <meta name="description" content={DESCRIPTION} />
-  <meta name="author" content={SITE_NAME} />
-  <meta name="application-name" content={SITE_NAME} />
-  <meta name="robots" content="index, follow" />
-  <meta property="og:type" content="website" />
-  <meta property="og:locale" content="es_AR" />
-  <meta property="og:site_name" content={SITE_NAME} />
-  <meta property="og:title" content={TITLE} />
-  <meta property="og:url" content={CANONICAL_URL} />
-  <meta property="og:description" content={DESCRIPTION} />
-  <!-- Reemplazar static/opengraph.png por la imagen final (1200 × 630 px). -->
-  <meta property="og:image" content="https://odonto-plan.carlosecp.com/opengraph.png" />
-  <meta property="og:image:type" content="image/png" />
-  <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content={SITE_NAME} />
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content={TITLE} />
-  <meta name="twitter:description" content={DESCRIPTION} />
-  <meta name="twitter:image" content="https://odonto-plan.carlosecp.com/opengraph.png" />
-  <meta name="twitter:image:alt" content={SITE_NAME} />
-  {@html `<script type="application/ld+json">${WEBSITE_JSON_LD}</script>`}
-</svelte:head>
+<Metadatos />
 
 <main>
   <div id="grafo" class="h-dvh w-full" aria-label="Grafo interactivo de materias">
@@ -119,7 +84,7 @@
         >
           <img src={logo} alt="" class="h-6 w-6 shrink-0 sm:h-7 sm:w-7" />
           <span class="text-lg font-medium tracking-tight max-[390px]:sr-only sm:text-xl"
-            >OdontoPlan</span
+            >{NOMBRE_SITIO}</span
           >
         </div>
 
