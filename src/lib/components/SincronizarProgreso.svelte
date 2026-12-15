@@ -40,8 +40,8 @@
   let previa = $state<MateriaAprobada[] | null>(null);
   let anterior = $state<MateriaAprobada[] | null>(null);
   let error = $state("");
-  let confirmacion = $state<"" | "cargado" | "revertido">("");
-  let seccion = $state("exportar");
+  let confirmacion = $state<"" | "recibido" | "revertido">("");
+  let seccion = $state("enviar");
   let alto = $state<number>();
   const portapapeles = new Copiado<"enlace" | "codigo">();
   let temporizadorAviso: ReturnType<typeof setTimeout>;
@@ -97,24 +97,24 @@
   }
 
   // Feedback transitorio en el propio botón; al terminar vuelve a mostrar "Revertir" (si aplica).
-  function confirmar(tipo: "cargado" | "revertido") {
+  function confirmar(tipo: "recibido" | "revertido") {
     confirmacion = tipo;
     clearTimeout(temporizadorAviso);
     temporizadorAviso = setTimeout(() => {
       confirmacion = "";
-      if (tipo === "cargado") {
+      if (tipo === "recibido") {
         abierto = false;
         alCambiarAbierto(false);
       }
     }, 2000);
   }
 
-  function reemplazar() {
+  function recibir() {
     const actual = graph.materiasAprobadas;
     if (previa && aplicar(previa)) {
       anterior = actual;
       track({ nombre: "sync_aplicado", materias: previa.length });
-      confirmar("cargado");
+      confirmar("recibido");
       previa = null;
       entrada = "";
     }
@@ -140,13 +140,13 @@
   }
 
   onMount(() => {
-    // Un enlace compartido solo abre la previsualización: nunca importa sin confirmar.
+    // Un enlace compartido solo abre la previsualización: nunca se recibe sin confirmar.
     const leerFragmento = () => {
       const hash = window.location.hash;
       if (!hash.startsWith(PREFIJO_FRAGMENTO)) return;
       replaceState(window.location.pathname + window.location.search, page.state);
       entrada = hash;
-      seccion = "importar";
+      seccion = "recibir";
       abrir();
       previsualizar("enlace");
     };
@@ -219,7 +219,7 @@
     <Tabs.List class="grid grid-cols-2 gap-1.5 border border-borde p-1.5">
       <Tabs.Trigger
         {@attach tabulable}
-        value="exportar"
+        value="enviar"
         class="flex items-center justify-center gap-1.5 px-2 py-2 text-sm font-medium hover:bg-hover data-[state=active]:bg-seleccion"
       >
         <FileUp size={16} aria-hidden="true" class="shrink-0 text-link-fuerte" />
@@ -227,7 +227,7 @@
       </Tabs.Trigger>
       <Tabs.Trigger
         {@attach tabulable}
-        value="importar"
+        value="recibir"
         class="flex items-center justify-center gap-1.5 px-2 py-2 text-sm font-medium hover:bg-hover data-[state=active]:bg-seleccion"
       >
         <FileDown size={16} aria-hidden="true" class="shrink-0 text-link-fuerte" />
@@ -239,7 +239,7 @@
       style:height={alto === undefined ? undefined : `${alto + 8}px`}
     >
       <div bind:clientHeight={alto}>
-        <Tabs.Content value="exportar" class="pt-4 outline-none">
+        <Tabs.Content value="enviar" class="pt-4 outline-none">
           <ol class="list-decimal space-y-1 pl-5 text-sm text-texto-suave">
             <li>
               En el otro dispositivo, escaneá el QR con la cámara o abrí el enlace en el navegador.
@@ -250,13 +250,14 @@
                 type="button"
                 class="cursor-pointer text-link-fuerte underline underline-offset-2 hover:no-underline"
                 onclick={() => {
-                  seccion = "importar";
+                  seccion = "recibir";
                   error = confirmacion = "";
                 }}>Recibir</button
               > y pegarlo ahí.
             </li>
             <li>
-              En el otro dispositivo, revisá la cantidad de materias aprobadas y confirmá la carga.
+              En el otro dispositivo, revisá la cantidad de materias aprobadas y confirmá para
+              recibir el progreso.
             </li>
           </ol>
           <div class="mx-auto my-4 size-48">
@@ -278,7 +279,7 @@
             {:then src}
               <img
                 {src}
-                alt="QR para importar tu progreso"
+                alt="QR para recibir tu progreso en otro dispositivo"
                 class="size-full bg-white motion-safe:animate-qr-aparecer"
               />
             {/await}
@@ -286,7 +287,7 @@
           {@render campoCopiable("enlace", "Enlace", enlace)}
           <div class="mt-4">{@render campoCopiable("codigo", "Código", codigo)}</div>
         </Tabs.Content>
-        <Tabs.Content value="importar" class="pt-4 outline-none">
+        <Tabs.Content value="recibir" class="pt-4 outline-none">
           <ol class="list-decimal space-y-1 pl-5 text-sm text-texto-suave">
             <li>
               En el otro dispositivo abrí
@@ -294,14 +295,14 @@
                 type="button"
                 class="cursor-pointer text-link-fuerte underline underline-offset-2 hover:no-underline"
                 onclick={() => {
-                  seccion = "exportar";
+                  seccion = "enviar";
                   error = confirmacion = "";
                 }}>Enviar</button
               >.
             </li>
             <li>Escaneá el QR, o copiá el enlace o el código.</li>
-            <li>Pegalo acá abajo y vas a ver cuántas materias aprobadas se van a cargar.</li>
-            <li>Si la cantidad es correcta, tocá "Cargar progreso".</li>
+            <li>Pegalo acá abajo y vas a ver cuántas materias aprobadas vas a recibir.</li>
+            <li>Si la cantidad es correcta, tocá "Recibir progreso".</li>
           </ol>
           <form
             class="mt-4 space-y-1.5"
@@ -338,9 +339,9 @@
                 role="status"
                 class="mt-4 flex w-full items-center justify-center gap-1.5 border border-border-aprobada bg-bg-aprobada px-3 py-2 text-sm font-medium text-fg-aprobada motion-safe:animate-qr-aparecer"
               >
-                {#if confirmacion === "cargado"}
+                {#if confirmacion === "recibido"}
                   <ThumbsUp size={18} aria-hidden="true" class="shrink-0" />
-                  ¡Progreso cargado!
+                  ¡Progreso recibido!
                 {:else}
                   <History size={18} aria-hidden="true" class="shrink-0" />
                   ¡Progreso revertido!
@@ -350,11 +351,11 @@
               <button
                 type="button"
                 class="mt-4 flex w-full cursor-pointer items-center justify-center gap-1.5 border border-border-aprobada bg-bg-aprobada px-3 py-2 text-sm font-medium text-fg-aprobada transition-[filter] hover:brightness-110"
-                onclick={reemplazar}
+                onclick={recibir}
               >
                 <ThumbsUp size={18} aria-hidden="true" class="shrink-0" />
                 <span>
-                  Cargar progreso con
+                  Recibir progreso con
                   <span class="tabular-nums">{previa.length}</span>
                   materias aprobadas
                 </span>
@@ -372,7 +373,7 @@
           {/if}
           {#if !error}
             <p class="mt-3 text-sm text-amber-600 dark:text-amber-400">
-              Luego de cargar el progreso podés revertir los cambios, pero solo mientras no hayas
+              Luego de recibir el progreso podés revertir los cambios, pero solo mientras no hayas
               recargado ni cerrado la página.
             </p>
           {/if}

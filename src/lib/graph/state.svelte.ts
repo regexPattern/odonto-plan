@@ -1,4 +1,4 @@
-import { esCalificacionAprobada, type MateriaAprobada } from "#lib/plan/calificacion.js";
+import { esCalificacion, type MateriaAprobada } from "#lib/plan/calificacion.js";
 import { correlativasDe } from "#lib/plan/index.js";
 import { esEscritorio } from "#lib/ui/pantalla.js";
 import { rawEdges, rawNodes } from "./layout.js";
@@ -33,7 +33,7 @@ class GraphState {
 
   public get materiasAprobadas(): MateriaAprobada[] {
     return this.nodes.flatMap(({ type, data }) =>
-      type === "materia" && data.estado === "aprobada" && esCalificacionAprobada(data.calificacion)
+      type === "materia" && data.estado === "aprobada" && esCalificacion(data.calificacion)
         ? [{ codigo: data.codigo, calificacion: data.calificacion }]
         : [],
     );
@@ -46,8 +46,7 @@ class GraphState {
     const calificaciones = new Map(
       materiasAprobadas
         .filter(
-          ({ codigo, calificacion }) =>
-            codigosMaterias.has(codigo) && esCalificacionAprobada(calificacion),
+          ({ codigo, calificacion }) => codigosMaterias.has(codigo) && esCalificacion(calificacion),
         )
         .map(({ codigo, calificacion }) => [codigo, calificacion]),
     );

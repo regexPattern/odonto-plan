@@ -2,17 +2,15 @@
   import { Calendar, Clock, Star, Tooth } from "@withicons/svelte/kawaii";
   import graph from "#lib/graph/state.svelte.js";
   import {
-    CALIFICACION_APROBACION,
     CALIFICACION_MAXIMA,
     CALIFICACION_MINIMA,
-    esCalificacionAprobada,
     validarCambioCalificacion,
   } from "#lib/plan/calificacion.js";
   import { guardarMateriasAprobadas } from "#lib/plan/storage.js";
   import { animar } from "#lib/ui/animar.js";
 
   let materiaSeleccionada = $derived(graph.materiaSeleccionada);
-  let calificacion = $derived(materiaSeleccionada?.calificacion ?? 0);
+  let calificacion = $derived(materiaSeleccionada?.calificacion ?? null);
   let error = $state<{ codigo: string; mensaje: string } | null>(null);
 
   const TECLAS_SLIDER = [
@@ -25,13 +23,18 @@
     "PageUp",
     "PageDown",
   ];
-  const MARCAS = Array.from(
-    { length: CALIFICACION_MAXIMA - CALIFICACION_MINIMA + 1 },
-    (_, i) => CALIFICACION_MINIMA + i,
-  );
-  // Centro del thumb (40px de ancho) para una calificación: así la muela y los números quedan
+  // Posiciones del control: la primera es "sin aprobar" y después una por calificación (4..10).
+  const aPosicion = (c: number | null) => (c === null ? 0 : c - CALIFICACION_MINIMA + 1);
+  const aCalificacion = (p: number) => (p === 0 ? null : p + CALIFICACION_MINIMA - 1);
+  const ULTIMA_POSICION = aPosicion(CALIFICACION_MAXIMA);
+  const MARCAS = Array.from({ length: ULTIMA_POSICION + 1 }, (_, p) => ({
+    posicion: p,
+    etiqueta: aCalificacion(p) ?? "—",
+  }));
+  const fraccion = (p: number) => p / ULTIMA_POSICION;
+  // Centro del thumb (40px de ancho) para una posición: así la muela y los números quedan
   // alineados con la posición real del input nativo.
-  const posicion = (n: number) => `calc(${n * 10}% + ${20 - n * 4}px)`;
+  const ubicacion = (p: number) => `calc(${fraccion(p) * 100}% + ${20 - fraccion(p) * 40}px)`;
   const codigosAprobados = () => new Set(graph.materiasAprobadas.map(({ codigo }) => codigo));
 
   $effect(() => {
@@ -47,7 +50,7 @@
     (event.currentTarget as HTMLInputElement).focus();
     const mensaje = validarCambioCalificacion(
       materiaSeleccionada.codigo,
-      CALIFICACION_APROBACION,
+      CALIFICACION_MINIMA,
       codigosAprobados(),
     );
     if (mensaje) error = { codigo: materiaSeleccionada.codigo, mensaje };
@@ -57,12 +60,12 @@
     if (!materiaSeleccionada) return;
 
     const input = event.currentTarget as HTMLInputElement;
-    const nuevaCalificacion = input.valueAsNumber;
+    const nuevaCalificacion = aCalificacion(input.valueAsNumber);
     const codigoMateria = materiaSeleccionada.codigo;
     const mensaje = validarCambioCalificacion(codigoMateria, nuevaCalificacion, codigosAprobados());
     if (mensaje) {
       error = { codigo: codigoMateria, mensaje };
-      input.value = String(calificacion);
+      input.value = String(aPosicion(calificacion));
       return;
     }
 
@@ -70,7 +73,7 @@
     const materiasAprobadas = graph.materiasAprobadas.filter(
       ({ codigo }) => codigo !== codigoMateria,
     );
-    if (esCalificacionAprobada(nuevaCalificacion)) {
+    if (nuevaCalificacion !== null) {
       materiasAprobadas.push({ codigo: codigoMateria, calificacion: nuevaCalificacion });
     }
     graph.materiasAprobadas = materiasAprobadas;
@@ -116,7 +119,7 @@
       {#key materiaSeleccionada.codigo}
         <div
           class="relative h-8"
-          style={`--progreso: ${calificacion * 10}%; --slider-bg: var(--color-bg-${materiaSeleccionada.estado}); --slider-fg: var(--color-fg-${materiaSeleccionada.estado})`}
+          style={`--progreso: ${fraccion(aPosicion(calificacion)) * 100}%; --slider-bg: var(--color-bg-${materiaSeleccionada.estado}); --slider-fg: var(--color-fg-${materiaSeleccionada.estado})`}
         >
           <div
             class="absolute inset-x-5 inset-y-[7px] rounded-full bg-pista ring-1 ring-pista-anillo"
@@ -131,11 +134,12 @@
           <input
             id="calificacion"
             type="range"
-            min={CALIFICACION_MINIMA}
-            max={CALIFICACION_MAXIMA}
+            min="0"
+            max={ULTIMA_POSICION}
             step="1"
-            value={calificacion}
+            value={aPosicion(calificacion)}
             aria-label={`Calificación de ${materiaSeleccionada.nombre}`}
+            aria-valuetext={calificacion === null ? "Sin aprobar" : String(calificacion)}
             aria-describedby={error?.codigo === materiaSeleccionada.codigo
               ? "calificacion-error"
               : undefined}
@@ -151,7 +155,7 @@
           ></span>
           <span
             class="pointer-events-none absolute top-1/2 flex size-6 -translate-x-1/2 -translate-y-1/2 text-(--slider-fg) motion-safe:transition-colors motion-safe:duration-200 [&>svg]:drop-shadow-[0_1px_2px_rgb(0_0_0/0.4)] [&>svg>path:first-child]:fill-(--slider-bg) [&>svg>path:first-child]:[fill-opacity:1] motion-safe:[&>svg>path:first-child]:transition-[fill] motion-safe:[&>svg>path:first-child]:duration-200"
-            style:left={posicion(calificacion)}
+            style:left={ubicacion(aPosicion(calificacion))}
             aria-hidden="true"
           >
             <Tooth size={24} />
@@ -159,9 +163,9 @@
         </div>
       {/key}
       <div class="relative h-4 text-xs text-texto-tenue" aria-hidden="true">
-        {#each MARCAS as numero (numero)}
-          <span class="absolute -translate-x-1/2" style:left={posicion(numero)}>
-            {numero}
+        {#each MARCAS as marca (marca.posicion)}
+          <span class="absolute -translate-x-1/2" style:left={ubicacion(marca.posicion)}>
+            {marca.etiqueta}
           </span>
         {/each}
       </div>

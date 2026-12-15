@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { esElectiva, MATERIAS, PLAN } from "./index.js";
+import { esElectiva, MATERIAS, PLAN, type Plan } from "./index.js";
 import {
   calcularProgreso,
   ELECTIVAS_REQUERIDAS,
@@ -42,12 +42,40 @@ describe("calcularProgreso", () => {
 });
 
 describe("indiceAnioActual", () => {
-  it("es el primer año con obligatorias sin aprobar", () => {
-    expect(indiceAnioActual([])).toBe(0);
-    expect(indiceAnioActual(aprobar(PLAN.anios[0].materias))).toBe(1);
+  const INDICE = { primero: 0, segundo: 1, cuarto: 3, quinto: 4, sexto: 5 };
+  const hastaCuarto = PLAN.anios.slice(0, 4).flatMap(({ materias }) => materias);
+  const salvo = (...codigos: string[]) =>
+    aprobar(hastaCuarto.filter(({ codigo }) => !codigos.includes(codigo)));
+
+  it("sin materias aprobadas es el 1er año", () => {
+    expect(indiceAnioActual([])).toBe(INDICE.primero);
   });
 
-  it("con todas las obligatorias aprobadas va a la columna de electivas", () => {
-    expect(indiceAnioActual(aprobar(obligatorias))).toBe(PLAN.anios.length - 1);
+  it("al terminar el CBC es el 2do año, aunque haya materias de 4to desbloqueadas", () => {
+    expect(indiceAnioActual(aprobar(PLAN.anios[0].materias))).toBe(INDICE.segundo);
+  });
+
+  it("una materia que no bloquea nada no retiene", () => {
+    expect(indiceAnioActual(salvo("N305"))).toBe(INDICE.quinto);
+  });
+
+  it("retiene una materia que bloquea al año siguiente, no una que bloquea a uno posterior", () => {
+    // N100 (2do) solo es correlativa de N306 (4to); N306 es correlativa de N409 (5to).
+    expect(indiceAnioActual(salvo("N100", "N306"))).toBe(INDICE.cuarto);
+
+    const plan = {
+      anios: [
+        { descripcion: "1", materias: [{ codigo: "A" }, { codigo: "B" }] },
+        { descripcion: "2", materias: [{ codigo: "C" }] },
+        { descripcion: "3", materias: [{ codigo: "D" }] },
+      ],
+      correlatividades: { C: ["A"], D: ["B"] },
+    } as unknown as Plan;
+    expect(indiceAnioActual(aprobar([{ codigo: "B" }]), plan)).toBe(0);
+    expect(indiceAnioActual(aprobar([{ codigo: "A" }]), plan)).toBe(2);
+  });
+
+  it("con todas las obligatorias aprobadas es el 6to año: las electivas no son un año", () => {
+    expect(indiceAnioActual(aprobar(obligatorias))).toBe(INDICE.sexto);
   });
 });

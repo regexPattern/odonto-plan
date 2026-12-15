@@ -1,5 +1,5 @@
 import type { MateriaAprobada } from "./calificacion.js";
-import { esAnioElectivas, esElectiva, MATERIAS, PLAN } from "./index.js";
+import { esAnioElectivas, esElectiva, MATERIAS, PLAN, type Plan } from "./index.js";
 
 /** Solo hace falta aprobar 2 electivas para recibirse. */
 export const ELECTIVAS_REQUERIDAS = 2;
@@ -33,13 +33,20 @@ export function calcularProgreso(aprobadas: readonly MateriaAprobada[]): Progres
 }
 
 /**
- * Índice del año "actual" de cursada: el primero con alguna obligatoria sin aprobar.
- * Con la carrera completa devuelve la última columna (electivas).
+ * Índice del año actual: el primer año no superado. Un año queda superado cuando están
+ * aprobadas todas sus obligatorias que son correlativas de alguna materia del año siguiente.
+ * Si están todos superados, es el último año (las electivas no son un año).
  */
-export function indiceAnioActual(aprobadas: readonly MateriaAprobada[]): number {
+export function indiceAnioActual(aprobadas: readonly MateriaAprobada[], plan: Plan = PLAN): number {
   const codigos = new Set(aprobadas.map(({ codigo }) => codigo));
-  const indice = PLAN.anios.findIndex(
-    (anio) => !esAnioElectivas(anio) && anio.materias.some(({ codigo }) => !codigos.has(codigo)),
-  );
-  return indice === -1 ? PLAN.anios.length - 1 : indice;
+  const anios = plan.anios.filter((anio) => !esAnioElectivas(anio));
+  const indice = anios.findIndex((anio, i) => {
+    const siguiente = anios[i + 1];
+    if (!siguiente) return true;
+    const bloqueantes = new Set(
+      siguiente.materias.flatMap(({ codigo }) => plan.correlatividades[codigo] ?? []),
+    );
+    return anio.materias.some(({ codigo }) => bloqueantes.has(codigo) && !codigos.has(codigo));
+  });
+  return plan.anios.indexOf(anios[indice]);
 }

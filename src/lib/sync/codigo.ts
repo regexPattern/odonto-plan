@@ -4,7 +4,7 @@ import { MATERIAS } from "#lib/plan/index.js";
 export const PREFIJO_FRAGMENTO = "#p=";
 
 // El código es el progreso en una sola cadena: una materia = 3 bits (0 = sin aprobar,
-// 1..7 = nota 4..10), dos materias por carácter base64url (32 con 63 materias).
+// 1..7 = calificación 4..10), dos materias por carácter base64url (32 con 63 materias).
 // Se codifica por POSICIÓN en plan.json: si el plan cambia, solo agregar materias al final.
 //
 // Cosmético, no es cifrado: cada carácter se mezcla (XOR) con una secuencia fija para que
@@ -35,10 +35,12 @@ function control(datos: string): string {
 }
 
 export function codificar(aprobadas: readonly MateriaAprobada[]): string {
-  const notas = new Map(aprobadas.map(({ codigo, calificacion }) => [codigo, calificacion]));
+  const calificaciones = new Map(
+    aprobadas.map(({ codigo, calificacion }) => [codigo, calificacion]),
+  );
   const valor = (i: number) => {
-    const nota = notas.get(MATERIAS[i]?.codigo ?? "");
-    return nota === undefined ? 0 : nota - 3;
+    const calificacion = calificaciones.get(MATERIAS[i]?.codigo ?? "");
+    return calificacion === undefined ? 0 : calificacion - 3;
   };
   let datos = "";
   for (let i = 0; i < LONGITUD_DATOS; i++) {
