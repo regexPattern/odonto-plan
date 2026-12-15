@@ -1,25 +1,26 @@
 {
   description = "OdontoPlan";
 
-  inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
-    flake-parts.url = "github:hercules-ci/flake-parts";
-  };
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
 
   outputs =
-    inputs@{ flake-parts, ... }:
-    flake-parts.lib.mkFlake { inherit inputs; } {
-      systems = [
+    { nixpkgs, ... }:
+    let
+      forAllSystems = nixpkgs.lib.genAttrs [
         "x86_64-linux"
         "aarch64-linux"
         "x86_64-darwin"
         "aarch64-darwin"
       ];
-
-      perSystem =
-        { pkgs, ... }:
+    in
+    {
+      devShells = forAllSystems (
+        system:
+        let
+          pkgs = nixpkgs.legacyPackages.${system};
+        in
         {
-          devShells.default = pkgs.mkShell {
+          default = pkgs.mkShell {
             packages = with pkgs; [
               nodejs_24
               pnpm
@@ -31,8 +32,9 @@
               tailwindcss-language-server
             ];
           };
+        }
+      );
 
-          formatter = pkgs.nixfmt-rfc-style;
-        };
+      formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.nixfmt-rfc-style);
     };
 }
