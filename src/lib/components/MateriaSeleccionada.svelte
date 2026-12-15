@@ -8,7 +8,7 @@
   } from "#lib/plan/calificacion.js";
   import { guardarMateriasAprobadas } from "#lib/plan/storage.js";
   import { animar } from "#lib/ui/animar.js";
-  import { ICONO, mascota } from "#lib/ui/iconos.js";
+  import { agrandado, ICONO } from "#lib/ui/iconos.js";
 
   let materiaSeleccionada = $derived(graph.materiaSeleccionada);
   let calificacion = $derived(materiaSeleccionada?.calificacion ?? null);
@@ -110,8 +110,10 @@
     </div>
     <div>
       <div class="wm-trigger mb-2 flex items-start gap-2">
-        <span class="mt-0.5 flex shrink-0" use:animar={{ nombre: "star", preset: "pop" }}>
-          <Star {...ICONO.titulo} aria-hidden="true" />
+        <span class="mt-0.5 flex size-5 shrink-0 items-center justify-center" aria-hidden="true">
+          <span class="flex shrink-0" use:animar={{ nombre: "star", preset: "pop" }}>
+            <Star {...agrandado(ICONO.titulo, 24)} />
+          </span>
         </span>
         <label for="calificacion" class="font-medium">Calificación</label>
       </div>
@@ -157,7 +159,7 @@
             style:left={ubicacion(aPosicion(calificacion))}
             aria-hidden="true"
           >
-            <Tooth {...mascota(24)} />
+            <Tooth {...ICONO.control} />
           </span>
         </div>
       {/key}

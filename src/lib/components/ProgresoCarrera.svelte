@@ -10,7 +10,7 @@
   } from "#lib/plan/progreso.js";
   import { lanzarConfetti } from "#lib/ui/confetti.js";
   import { escucharAyuda, escucharClicEnCanvas, EVENTOS_AYUDA } from "#lib/ui/eventos.js";
-  import { ICONO, mascota } from "#lib/ui/iconos.js";
+  import { ICONO } from "#lib/ui/iconos.js";
 
   let { cargando = false }: { cargando?: boolean } = $props();
 
@@ -120,7 +120,7 @@
           style:left="calc(12px + (100% - 24px) * var(--p))"
           aria-hidden="true"
         >
-          <Tooth {...mascota(24)} />
+          <Tooth {...ICONO.control} />
         </span>
       </div>
       <button

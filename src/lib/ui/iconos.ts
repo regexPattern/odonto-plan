@@ -18,8 +18,16 @@ export const ICONO = {
   control: interfaz(24),
 } as const;
 
+/**
+ * Para dibujos que ocupan menos de su grilla (la estrella kawaii): se dibuja a `size` para igualar
+ * en tamaño visual a los íconos de `nivel`, con el mismo trazo en píxeles que ellos. Centrarlo en
+ * una caja del tamaño de `nivel` para que no corra el layout.
+ */
+export const agrandado = (nivel: { size: number }, size: number) =>
+  ({ size, strokeWidth: (TRAZO_INTERFAZ * nivel.size) / size }) as const;
+
 /** Grosor del contorno del logo sobre la grilla de 24: escala con el tamaño, como el logo. */
 const TRAZO_LOGO = 0.98;
 
-/** El diente usado como mascota (portada, marcadores): el logo a otro tamaño, no un ícono. */
+/** El diente de portada de la introducción: el logo a otro tamaño, no un ícono. */
 export const mascota = (size: number) => ({ size, strokeWidth: TRAZO_LOGO }) as const;
