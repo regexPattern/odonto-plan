@@ -15,7 +15,7 @@
   import { Popover, Tabs } from "bits-ui";
   import { onMount } from "svelte";
   import { track } from "#lib/analytics.js";
-  import { animar } from "#lib/animar.js";
+  import { animar } from "#lib/ui/animar.js";
   import type { MateriaAprobada } from "#lib/graph/index.js";
   import graph from "#lib/graph/state.svelte.js";
   import { guardarMateriasAprobadas } from "#lib/graph/storage.js";

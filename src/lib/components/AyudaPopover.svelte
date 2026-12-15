@@ -9,7 +9,7 @@
   import { Popover } from "bits-ui";
   import { onMount } from "svelte";
   import { track } from "#lib/analytics.js";
-  import { animar } from "#lib/animar.js";
+  import { animar } from "#lib/ui/animar.js";
   import graph from "#lib/graph/state.svelte.js";
   import { guardarPersistido, leerPersistido } from "#lib/storage.js";
 

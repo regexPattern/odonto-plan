@@ -1,0 +1,69 @@
+<script lang="ts">
+  import type { WithIconComponent } from "@withicons/svelte";
+  import X from "@withicons/svelte/kawaii/icons/close";
+  import { Popover } from "bits-ui";
+  import type { Snippet } from "svelte";
+  import type { Attachment } from "svelte/attachments";
+  import { animar } from "#lib/ui/animar.js";
+
+  // Botón de la barra de herramientas que abre un panel flotante con título y botón de cerrar.
+  type Props = {
+    /** aria-label y title del botón. */
+    etiqueta: string;
+    titulo: string;
+    icono: WithIconComponent;
+    /** Animación de @withicons/motion del ícono del botón. */
+    animacion: { nombre: string; preset?: string };
+    open?: boolean;
+    onOpenChange?: (open: boolean) => void;
+    align?: "start" | "center" | "end";
+    /** Tamaño, padding y tipografía del panel. */
+    class?: string;
+    adjunto?: Attachment<HTMLElement>;
+    children: Snippet;
+  };
+
+  let {
+    etiqueta,
+    titulo,
+    icono: Icono,
+    animacion,
+    open = $bindable(false),
+    onOpenChange,
+    align = "center",
+    class: clase = "w-72 max-w-[calc(100vw-1rem)] p-3 text-sm",
+    adjunto,
+    children,
+  }: Props = $props();
+
+  const idTitulo = $props.id();
+</script>
+
+<Popover.Root bind:open {onOpenChange}>
+  <Popover.Trigger class="boton-herramienta wm-trigger" aria-label={etiqueta} title={etiqueta}>
+    <span class="flex shrink-0" use:animar={animacion}><Icono size={24} /></span>
+  </Popover.Trigger>
+  <Popover.Portal>
+    <Popover.Content
+      side="bottom"
+      {align}
+      sideOffset={8}
+      collisionPadding={8}
+      aria-labelledby={idTitulo}
+      {@attach adjunto}
+      class="relative z-50 origin-(--bits-popover-content-transform-origin) superficie-fuerte text-texto motion-safe:data-[state=closed]:animate-salida-panel motion-safe:data-[state=open]:animate-entrada-panel {clase}"
+    >
+      <Popover.Close
+        aria-label="Cerrar"
+        class="absolute top-2 right-2 flex size-7 items-center justify-center text-texto hover:bg-hover"
+      >
+        <X size={18} aria-hidden="true" />
+      </Popover.Close>
+      <h2 id={idTitulo} class="flex items-center gap-2 text-base font-medium sm:text-xl">
+        <Icono size={24} aria-hidden="true" class="shrink-0 text-link-fuerte" />
+        {titulo}
+      </h2>
+      {@render children()}
+    </Popover.Content>
+  </Popover.Portal>
+</Popover.Root>

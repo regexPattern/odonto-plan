@@ -11,7 +11,7 @@
   import MailCheck from "@withicons/svelte/kawaii/icons/mail-check";
   import { Popover } from "bits-ui";
   import { track } from "#lib/analytics.js";
-  import { animar } from "#lib/animar.js";
+  import { animar } from "#lib/ui/animar.js";
 
   let copiado = $state(false);
   let temporizador: ReturnType<typeof setTimeout>;

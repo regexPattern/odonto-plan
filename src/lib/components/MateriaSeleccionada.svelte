@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Calendar, Clock, Star, Tooth } from "@withicons/svelte/kawaii";
-  import { animar } from "#lib/animar.js";
+  import { animar } from "#lib/ui/animar.js";
   import { esCalificacionAprobada } from "#lib/graph/index.js";
   import graph from "#lib/graph/state.svelte.js";
   import { guardarMateriasAprobadas } from "#lib/graph/storage.js";

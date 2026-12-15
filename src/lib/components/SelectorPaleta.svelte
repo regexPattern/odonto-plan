@@ -7,7 +7,7 @@
   import { Popover } from "bits-ui";
   import { setMode, userPrefersMode } from "mode-watcher";
   import { registrarPreferencias, track } from "#lib/analytics.js";
-  import { animar } from "#lib/animar.js";
+  import { animar } from "#lib/ui/animar.js";
   import { PALETAS } from "#lib/palette/index.js";
   import paleta from "#lib/palette/state.svelte.js";
 
