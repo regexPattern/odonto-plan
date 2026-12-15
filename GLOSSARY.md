@@ -72,6 +72,14 @@ _Avoid_: Backup, migración
 Sincronización que el estudiante hace en un momento puntual: copia el progreso de un dispositivo a otro y reemplaza el que había en el destino. Después de hacerla, los dispositivos no se mantienen al día solos.
 _Avoid_: Transferencia, importación/exportación
 
+**Sincronización automática**:
+Sincronización que, una vez activada por el estudiante, mantiene al día sus dispositivos sin que tenga que hacer nada: cada cambio de progreso en uno llega a los demás. Es la opción por defecto.
+_Avoid_: Backup, sincronización con Drive, sincronización en la nube
+
+**Conflicto de sincronización**:
+En una sincronización automática, situación en la que el dispositivo y lo sincronizado tienen progresos distintos y no se puede saber cuál es el bueno: al activarla en un dispositivo que ya tenía progreso, o cuando dos dispositivos cambiaron el progreso sin haberse sincronizado. Lo resuelve siempre el estudiante, eligiendo qué progreso conservar; nunca se pierde progreso sin preguntar.
+_Avoid_: Colisión, merge
+
 **Enviar**:
 En una sincronización manual, generar el código de sincronización en el dispositivo de origen para pasarlo a otro.
 _Avoid_: Exportar, compartir
