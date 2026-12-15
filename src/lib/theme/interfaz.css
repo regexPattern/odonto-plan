@@ -82,5 +82,5 @@
 
 /* Botones cuadrados de la barra de herramientas. */
 .boton-herramienta {
-  @apply flex size-10 items-center justify-center superficie text-texto transition-colors hover:bg-hover aria-expanded:bg-seleccion sm:size-11;
+  @apply flex size-10 items-center justify-center superficie text-texto transition-[color,background-color,border-color,opacity] enabled:hover:bg-hover aria-expanded:bg-seleccion sm:size-11;
 }

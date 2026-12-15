@@ -2,9 +2,9 @@
   import RotateCcw from "@withicons/svelte/kawaii/icons/rotate-ccw";
   import ZoomIn from "@withicons/svelte/kawaii/icons/zoom-in";
   import ZoomOut from "@withicons/svelte/kawaii/icons/zoom-out";
-  import { useSvelteFlow } from "@xyflow/svelte";
+  import { useSvelteFlow, useViewport } from "@xyflow/svelte";
   import { animarVista } from "#lib/graph/animacion.js";
-  import { vistaParaAnio } from "#lib/graph/layout.js";
+  import { MAX_ZOOM, MIN_ZOOM, vistaParaAnio } from "#lib/graph/layout.js";
   import graph from "#lib/graph/state.svelte.js";
   import { cargarViewport } from "#lib/graph/viewport.js";
   import { indiceAnioActual } from "#lib/plan/progreso.js";
@@ -13,6 +13,12 @@
   const flow = useSvelteFlow();
   const { setViewport, zoomIn, zoomOut } = flow;
   const options = { duration: 200 };
+
+  // Al llegar a un límite de zoom el botón correspondiente se deshabilita.
+  const viewport = useViewport();
+  const EPSILON = 1e-3;
+  const puedeAcercar = $derived(viewport.current.zoom < MAX_ZOOM - EPSILON);
+  const puedeAlejar = $derived(viewport.current.zoom > MIN_ZOOM + EPSILON);
 
   export function inicializarVista() {
     // Actualiza también el controlador de gestos, no solo el transform visual.
@@ -41,18 +47,20 @@
   <!-- En mobile alcanza con el gesto de pellizcar. -->
   <button
     type="button"
-    class="boton-herramienta max-sm:hidden!"
+    class="boton-herramienta disabled:cursor-not-allowed disabled:opacity-40 max-sm:hidden!"
     aria-label="Acercar"
     title="Acercar"
+    disabled={!puedeAcercar}
     onclick={() => zoomIn(options)}
   >
     <ZoomIn {...ICONO.control} />
   </button>
   <button
     type="button"
-    class="boton-herramienta max-sm:hidden!"
+    class="boton-herramienta disabled:cursor-not-allowed disabled:opacity-40 max-sm:hidden!"
     aria-label="Alejar"
     title="Alejar"
+    disabled={!puedeAlejar}
     onclick={() => zoomOut(options)}
   >
     <ZoomOut {...ICONO.control} />
