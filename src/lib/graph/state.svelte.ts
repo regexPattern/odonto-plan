@@ -1,6 +1,8 @@
-import { PLAN } from "#lib/plan/index.js";
-import { esCalificacionAprobada, type MateriaAprobada, type MateriaNodeData } from ".";
+import { esCalificacionAprobada, type MateriaAprobada } from "#lib/plan/calificacion.js";
+import { correlativasDe } from "#lib/plan/index.js";
+import { esEscritorio } from "#lib/ui/pantalla.js";
 import { rawEdges, rawNodes } from "./layout.js";
+import type { MateriaNodeData } from "./types.js";
 
 class GraphState {
   public nodes = $state.raw(rawNodes);
@@ -26,7 +28,7 @@ class GraphState {
 
   // En pantallas chicas la ficha compite por el espacio con los popovers de la barra.
   public deseleccionarMateriaEnMobile() {
-    if (!window.matchMedia("(min-width: 1024px)").matches) this.deseleccionarMateria();
+    if (!esEscritorio()) this.deseleccionarMateria();
   }
 
   public get materiasAprobadas(): MateriaAprobada[] {
@@ -55,7 +57,7 @@ class GraphState {
       if (node.type !== "materia") return node;
 
       const calificacion = calificaciones.get(node.data.codigo) ?? null;
-      const correlativas = PLAN.correlatividades[node.data.codigo] ?? [];
+      const correlativas = correlativasDe(node.data.codigo);
       const estado =
         calificacion !== null
           ? "aprobada"

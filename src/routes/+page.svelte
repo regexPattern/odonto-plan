@@ -16,8 +16,8 @@
   import { nodeTypes } from "#lib/graph/index.js";
   import { MAX_ZOOM, MIN_ZOOM } from "#lib/graph/layout.js";
   import graph from "#lib/graph/state.svelte.js";
-  import { cargarMateriasAprobadas } from "#lib/graph/storage.js";
   import { guardarViewport, VISTA_CBC } from "#lib/graph/viewport.js";
+  import { cargarMateriasAprobadas } from "#lib/plan/storage.js";
 
   const SITE_NAME = "OdontoPlan";
   const TITLE = `Plan de estudios y correlativas de Odontología UBA | ${SITE_NAME}`;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { codificar, crearEnlace, decodificar, LONGITUD_CODIGO, MATERIAS } from "./codigo.js";
+import { MATERIAS } from "#lib/plan/index.js";
+import { codificar, crearEnlace, decodificar, LONGITUD_CODIGO } from "./codigo.js";
 
 const todas = MATERIAS.map(({ codigo }, i) => ({ codigo, calificacion: 4 + (i % 7) }));
 const ALFABETO = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";

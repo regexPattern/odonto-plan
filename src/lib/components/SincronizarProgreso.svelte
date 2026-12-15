@@ -16,16 +16,10 @@
   import { onMount } from "svelte";
   import { track } from "#lib/analytics.js";
   import { animar } from "#lib/ui/animar.js";
-  import type { MateriaAprobada } from "#lib/graph/index.js";
   import graph from "#lib/graph/state.svelte.js";
-  import { guardarMateriasAprobadas } from "#lib/graph/storage.js";
-  import {
-    codificar,
-    crearEnlace,
-    decodificar,
-    MATERIAS,
-    PREFIJO_FRAGMENTO,
-  } from "#lib/sync/codigo.js";
+  import type { MateriaAprobada } from "#lib/plan/calificacion.js";
+  import { guardarMateriasAprobadas } from "#lib/plan/storage.js";
+  import { codificar, crearEnlace, decodificar, PREFIJO_FRAGMENTO } from "#lib/sync/codigo.js";
 
   const DIENTES_POR_LADO = 8;
   const dientes = Array.from({ length: DIENTES_POR_LADO ** 2 }, (_, i) => ({

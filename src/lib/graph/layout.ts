@@ -1,7 +1,12 @@
 import { Position, type Edge, type XYPosition } from "@xyflow/svelte";
-import type { MateriaPlan } from "#lib/plan/index.js";
-import { PLAN } from "#lib/plan/index.js";
-import type { AnioNodeType, MateriaNodeType, PlanNodeType } from ".";
+import {
+  correlativasDe,
+  esAnioElectivas,
+  PLAN,
+  tieneDependientes,
+  type MateriaPlan,
+} from "#lib/plan/index.js";
+import type { AnioNodeType, MateriaNodeType, PlanNodeType } from "./types.js";
 
 const MATERIA_WIDTH = 256;
 const MATERIA_HEIGHT = 72;
@@ -12,6 +17,8 @@ export const ANUAL_WIDTH = MATERIA_WIDTH * 2 + CUATRI_GAP_X;
 export const ANIO_GAP_X = ANUAL_WIDTH + 160;
 export const MIN_ZOOM = 0.4;
 export const MAX_ZOOM = 1;
+const FILA_GAP_Y = 110;
+const MATERIAS_OFFSET_Y = ANIO_NODE_HEIGHT + (FILA_GAP_Y - MATERIA_HEIGHT);
 
 /**
  * Vista que centra la columna de un año. En pantallas angostas baja el zoom para que
@@ -25,8 +32,6 @@ export const vistaParaAnio = (anio: number, ancho: number) => {
     zoom,
   };
 };
-const FILA_GAP_Y = 110;
-const MATERIAS_OFFSET_Y = ANIO_NODE_HEIGHT + (FILA_GAP_Y - MATERIA_HEIGHT);
 
 const posicionesMaterias = new Map<string, XYPosition>();
 
@@ -36,9 +41,7 @@ for (const [anio, anioPlan] of PLAN.anios.entries()) {
   const xC2 = baseX + MATERIA_WIDTH + CUATRI_GAP_X;
   const xCentro = baseX + (ANUAL_WIDTH - MATERIA_WIDTH) / 2;
 
-  const esAnioElectivas = anioPlan.materias.every((m) => m.cuatriInicial === null);
-
-  if (esAnioElectivas) {
+  if (esAnioElectivas(anioPlan)) {
     for (const [filaIndex, materia] of anioPlan.materias.entries()) {
       posicionesMaterias.set(materia.codigo, {
         x: xCentro,
@@ -119,8 +122,6 @@ const anioNodes: AnioNodeType[] = PLAN.anios.map((anioPlan, anioIndex) => ({
   type: "anio",
 }));
 
-const conDependientes = new Set(Object.values(PLAN.correlatividades).flat());
-
 const handle = (type: "source" | "target", x: number) => ({
   type,
   position: type === "source" ? Position.Right : Position.Left,
@@ -133,7 +134,7 @@ const handle = (type: "source" | "target", x: number) => ({
 const materiaNodes: MateriaNodeType[] = PLAN.anios.flatMap((a) =>
   a.materias.map((m) => {
     const width = m.duracion === "Anual" ? ANUAL_WIDTH : MATERIA_WIDTH;
-    const tieneCorrelativas = PLAN.correlatividades[m.codigo]?.length > 0;
+    const tieneCorrelativas = correlativasDe(m.codigo).length > 0;
     return {
       id: m.codigo,
       position: posicionesMaterias.get(m.codigo)!,
@@ -141,7 +142,7 @@ const materiaNodes: MateriaNodeType[] = PLAN.anios.flatMap((a) =>
       height: MATERIA_HEIGHT,
       handles: [
         ...(tieneCorrelativas ? [handle("target", 0)] : []),
-        ...(conDependientes.has(m.codigo) ? [handle("source", width)] : []),
+        ...(tieneDependientes(m.codigo) ? [handle("source", width)] : []),
       ],
       data: {
         codigo: m.codigo,

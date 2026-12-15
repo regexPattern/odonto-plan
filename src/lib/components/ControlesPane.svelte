@@ -7,7 +7,7 @@
   import { vistaParaAnio } from "#lib/graph/layout.js";
   import graph from "#lib/graph/state.svelte.js";
   import { cargarViewport } from "#lib/graph/viewport.js";
-  import { PLAN } from "#lib/plan/index.js";
+  import { indiceAnioActual } from "#lib/plan/progreso.js";
 
   const flow = useSvelteFlow();
   const { setViewport, zoomIn, zoomOut } = flow;
@@ -18,18 +18,9 @@
     return setViewport(cargarViewport(), { duration: 0 });
   }
 
-  // Primer año con alguna materia sin aprobar (el año "actual" de cursada).
+  // Centra el año "actual" de cursada.
   function restablecerVista(opciones?: { duracion: number }) {
-    const aprobadas = new Set(graph.materiasAprobadas.map(({ codigo }) => codigo));
-    // Las electivas no cuentan: no hace falta aprobarlas todas.
-    const obligatorios = PLAN.anios.filter(({ materias }) =>
-      materias.some((m) => m.cuatriInicial !== null),
-    );
-    let anio = obligatorios.findIndex(({ materias }) =>
-      materias.some(({ codigo }) => !aprobadas.has(codigo)),
-    );
-    // Carrera completa: va a la última columna (electivas).
-    if (anio === -1) anio = PLAN.anios.length - 1;
+    const anio = indiceAnioActual(graph.materiasAprobadas);
     animarVista(flow, vistaParaAnio(anio, window.innerWidth), opciones);
   }
 

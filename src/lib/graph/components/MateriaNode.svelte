@@ -2,27 +2,26 @@
   import type { NodeProps } from "@xyflow/svelte";
   import { Handle, Position, useSvelteFlow } from "@xyflow/svelte";
   import { tick } from "svelte";
-  import type { MateriaNodeType } from "#lib/graph/index.js";
   import { animarVista } from "#lib/graph/animacion.js";
   import { vistaParaAnio } from "#lib/graph/layout.js";
-  import { PLAN } from "#lib/plan/index.js";
+  import type { MateriaNodeType } from "#lib/graph/types.js";
+  import { correlativasDe, indiceAnioDe, tieneDependientes } from "#lib/plan/index.js";
+  import { esEscritorio, siguienteFrame } from "#lib/ui/pantalla.js";
 
   let { id, data }: NodeProps<MateriaNodeType> = $props();
   const flow = useSvelteFlow();
   const { getNode, getViewport } = flow;
 
   async function asegurarVisible() {
-    const anio = PLAN.anios.findIndex(({ materias }) =>
-      materias.some(({ codigo }) => codigo === data.codigo),
-    );
+    const anio = indiceAnioDe(data.codigo);
     if (anio === -1) return;
     const vista = vistaParaAnio(anio, window.innerWidth);
     // En mobile la ficha de la materia seleccionada tapa buena parte del viewport:
     // se espera a que se renderice para medir su borde superior.
-    const esMobile = !window.matchMedia("(min-width: 1024px)").matches;
+    const esMobile = !esEscritorio();
     if (esMobile) {
       await tick();
-      await new Promise((resolver) => requestAnimationFrame(resolver));
+      await siguienteFrame();
     }
     const margenInferior = 100;
     let limite = window.innerHeight - margenInferior;
@@ -55,13 +54,11 @@
     animarVista(flow, { ...vista, y });
   }
 
-  const tieneCorrelativas = $derived(Boolean(PLAN.correlatividades[data.codigo]?.length));
-  const tieneDependientes = $derived(
-    Object.values(PLAN.correlatividades).some((correlativas) => correlativas.includes(data.codigo)),
-  );
+  const conCorrelativas = $derived(correlativasDe(data.codigo).length > 0);
+  const conDependientes = $derived(tieneDependientes(data.codigo));
 </script>
 
-{#if tieneCorrelativas}
+{#if conCorrelativas}
   <Handle type="target" position={Position.Left} class="z-10" />
 {/if}
 
@@ -89,6 +86,6 @@
   {/if}
 </div>
 
-{#if tieneDependientes}
+{#if conDependientes}
   <Handle type="source" position={Position.Right} class="z-10" />
 {/if}

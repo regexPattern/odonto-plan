@@ -1,6 +1,6 @@
-import { PLAN } from "../plan/index.js";
+import type { MateriaAprobada } from "#lib/plan/calificacion.js";
+import { MATERIAS } from "#lib/plan/index.js";
 
-export const MATERIAS = PLAN.anios.flatMap(({ materias }) => materias);
 export const PREFIJO_FRAGMENTO = "#p=";
 
 // El código es el progreso en una sola cadena: una materia = 3 bits (0 = sin aprobar,
@@ -33,8 +33,6 @@ function control(datos: string): string {
   const bits = hash & 0x3ffff;
   return ALFABETO[bits >> 12] + ALFABETO[(bits >> 6) & 63] + ALFABETO[bits & 63];
 }
-
-type MateriaAprobada = { codigo: string; calificacion: number };
 
 export function codificar(aprobadas: readonly MateriaAprobada[]): string {
   const notas = new Map(aprobadas.map(({ codigo, calificacion }) => [codigo, calificacion]));

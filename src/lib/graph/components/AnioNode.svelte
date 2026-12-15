@@ -1,8 +1,8 @@
 <script lang="ts">
   import { useSvelteFlow, type NodeProps } from "@xyflow/svelte";
-  import type { AnioNodeType } from "#lib/graph/index.js";
   import { animarVista } from "#lib/graph/animacion.js";
   import { vistaParaAnio } from "#lib/graph/layout.js";
+  import type { AnioNodeType } from "#lib/graph/types.js";
 
   let { data }: NodeProps<AnioNodeType> = $props();
   const flow = useSvelteFlow();

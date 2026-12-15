@@ -2,35 +2,19 @@
   import { Tooth } from "@withicons/svelte/kawaii";
   import Cargador from "@withicons/svelte/solid/icons/loader";
   import graph from "#lib/graph/state.svelte.js";
-  import { PLAN } from "#lib/plan/index.js";
+  import {
+    calcularProgreso,
+    ELECTIVAS_REQUERIDAS,
+    TOTAL_MATERIAS,
+    TOTAL_OBLIGATORIAS,
+  } from "#lib/plan/progreso.js";
+  import { lanzarConfetti } from "#lib/ui/confetti.js";
+  import { escucharAyuda, escucharClicEnCanvas, EVENTOS_AYUDA } from "#lib/ui/eventos.js";
 
   let { cargando = false }: { cargando?: boolean } = $props();
 
-  // Solo hace falta aprobar 2 electivas.
-  const ELECTIVAS_REQUERIDAS = 2;
-  const codigosElectivas = new Set(
-    PLAN.anios.flatMap(({ materias }) =>
-      materias.filter((m) => m.cuatriInicial === null).map((m) => m.codigo),
-    ),
-  );
-  const totalObligatorias = PLAN.anios.reduce(
-    (n, { materias }) => n + materias.filter((m) => m.cuatriInicial !== null).length,
-    0,
-  );
-
-  const totalMaterias = totalObligatorias + ELECTIVAS_REQUERIDAS;
-  const electivasAprobadas = $derived(
-    Math.min(
-      graph.materiasAprobadas.filter(({ codigo }) => codigosElectivas.has(codigo)).length,
-      ELECTIVAS_REQUERIDAS,
-    ),
-  );
-  const obligatoriasAprobadas = $derived(
-    graph.materiasAprobadas.filter(({ codigo }) => !codigosElectivas.has(codigo)).length,
-  );
-  const aprobadas = $derived(obligatoriasAprobadas + electivasAprobadas);
-  const progreso = $derived(totalMaterias > 0 ? (aprobadas / totalMaterias) * 100 : 0);
-  const porcentaje = $derived(Math.round(progreso));
+  const progreso = $derived(calcularProgreso(graph.materiasAprobadas));
+  const porcentaje = $derived(Math.round(progreso.porcentaje));
 
   // Desde la ayuda: abre el detalle solo y lo cierra a los 5 segundos.
   let detalleAyuda = $state(false);
@@ -43,83 +27,26 @@
   }
 
   $effect(() => {
-    window.addEventListener("ayuda-progreso", mostrarDetalleAyuda);
+    const dejarDeEscuchar = escucharAyuda(EVENTOS_AYUDA.progreso, mostrarDetalleAyuda);
     return () => {
-      window.removeEventListener("ayuda-progreso", mostrarDetalleAyuda);
+      dejarDeEscuchar();
       clearTimeout(temporizadorDetalle);
     };
   });
 
   // Un clic en el canvas cierra el detalle abierto desde la ayuda.
   $effect(() => {
-    if (!detalleAyuda) return;
-    const alPresionar = (e: PointerEvent) => {
-      const el = e.target as Element | null;
-      if (el?.closest(".svelte-flow") && !el.closest(".svelte-flow__panel")) {
-        detalleAyuda = false;
-      }
-    };
-    window.addEventListener("pointerdown", alPresionar, true);
-    return () => window.removeEventListener("pointerdown", alPresionar, true);
+    if (detalleAyuda) return escucharClicEnCanvas(() => (detalleAyuda = false));
   });
 
   let completa: boolean | null = null;
 
   $effect(() => {
     if (cargando) return;
-    const ahora = totalMaterias > 0 && aprobadas >= totalMaterias;
     // Solo al pasar a 100% (no al cargar una carrera ya completa).
-    if (ahora && completa === false) void lanzarConfetti();
-    completa = ahora;
+    if (progreso.completa && completa === false) void lanzarConfetti();
+    completa = progreso.completa;
   });
-
-  async function lanzarConfetti() {
-    const { default: confetti } = await import("canvas-confetti");
-    // Lluvia suave que cae desde todo el ancho de la pantalla.
-    const fin = Date.now() + 3000;
-    const frame = () => {
-      confetti({
-        particleCount: 4,
-        angle: 90,
-        spread: 100,
-        startVelocity: 25,
-        gravity: 1.1,
-        drift: (Math.random() - 0.5) * 0.8,
-        ticks: 250,
-        scalar: 0.9,
-        origin: { x: Math.random(), y: -0.05 },
-      });
-      // Costados: pocas partículas y velocidad moderada, para que no sea un chorro.
-      if (Math.random() < 0.5) {
-        const izquierda = Math.random() < 0.5;
-        confetti({
-          particleCount: 2,
-          angle: izquierda ? 60 : 120,
-          spread: 60,
-          startVelocity: 30,
-          gravity: 1.1,
-          ticks: 250,
-          scalar: 0.9,
-          origin: { x: izquierda ? 0 : 1, y: 0.4 + Math.random() * 0.3 },
-        });
-      }
-      // Abajo: sube suave desde el borde inferior y vuelve a caer.
-      if (Math.random() < 0.6) {
-        confetti({
-          particleCount: 2,
-          angle: 90,
-          spread: 120,
-          startVelocity: 28,
-          gravity: 1.1,
-          ticks: 250,
-          scalar: 0.9,
-          origin: { x: Math.random(), y: 1.05 },
-        });
-      }
-      if (Date.now() < fin) requestAnimationFrame(frame);
-    };
-    frame();
-  }
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
@@ -140,13 +67,13 @@
     >
       <div>
         <p class="text-xl font-medium tabular-nums">
-          <span class="text-bg-aprobada">{obligatoriasAprobadas}</span> de {totalObligatorias}
+          <span class="text-bg-aprobada">{progreso.obligatoriasAprobadas}</span> de {TOTAL_OBLIGATORIAS}
         </p>
         <p>obligatorias<br />aprobadas</p>
       </div>
       <div>
         <p class="text-xl font-medium tabular-nums">
-          <span class="text-bg-aprobada">{electivasAprobadas}</span> de {ELECTIVAS_REQUERIDAS}
+          <span class="text-bg-aprobada">{progreso.electivasAprobadas}</span> de {ELECTIVAS_REQUERIDAS}
         </p>
         <p>electivas<br />aprobadas</p>
       </div>
@@ -174,10 +101,10 @@
         role="progressbar"
         aria-label="Progreso de la carrera"
         aria-valuemin="0"
-        aria-valuemax={totalMaterias}
-        aria-valuenow={aprobadas}
-        aria-valuetext={`${aprobadas} de ${totalMaterias} materias aprobadas (${porcentaje}%)`}
-        style={`--p: ${progreso / 100}`}
+        aria-valuemax={TOTAL_MATERIAS}
+        aria-valuenow={progreso.aprobadas}
+        aria-valuetext={`${progreso.aprobadas} de ${TOTAL_MATERIAS} materias aprobadas (${porcentaje}%)`}
+        style={`--p: ${progreso.porcentaje / 100}`}
       >
         <div
           class="absolute inset-x-0 inset-y-[7px] overflow-hidden rounded-full bg-pista ring-1 ring-pista-anillo"
