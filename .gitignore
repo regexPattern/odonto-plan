@@ -11,3 +11,4 @@ node_modules
 .wrangler/
 .env
 .env.local
+.envrc
