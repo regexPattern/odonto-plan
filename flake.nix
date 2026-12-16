@@ -26,10 +26,9 @@
               pnpm
               wrangler
 
-              # Language servers
-              vtsls
               svelte-language-server
               tailwindcss-language-server
+              vtsls
             ];
           };
         }
