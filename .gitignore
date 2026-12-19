@@ -8,8 +8,8 @@ node_modules
 .DS_Store
 
 .direnv
+/.devenv/
 .wrangler/
 .env
 .env.local
-.envrc
 .dev.vars
