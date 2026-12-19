@@ -24,7 +24,6 @@
             packages = with pkgs; [
               nodejs_24
               pnpm
-              wrangler
 
               svelte-language-server
               tailwindcss-language-server
