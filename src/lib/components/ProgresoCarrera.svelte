@@ -73,7 +73,7 @@
       >
         <div class="absolute inset-x-0 inset-y-[7px] overflow-hidden pista" aria-hidden="true">
           <div
-            class="absolute inset-0 bg-bg-aprobada [clip-path:inset(0_calc((1-var(--p))*100%)_0_0_round_999px)] motion-safe:transition-[clip-path] motion-safe:duration-500 motion-safe:ease-[cubic-bezier(0.16,1,0.3,1)]"
+            class="absolute inset-0 bg-bg-aprobada [clip-path:inset(0_calc((1-var(--p))*100%)_0_0)] motion-safe:transition-[clip-path] motion-safe:duration-500 motion-safe:ease-[cubic-bezier(0.16,1,0.3,1)]"
           ></div>
         </div>
       </div>
