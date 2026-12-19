@@ -12,9 +12,13 @@ type Evento =
   | { nombre: "sync-aplicado"; materias: number }
   | { nombre: "sync-revertido" }
   | { nombre: "sync-error"; etapa: "previsualizar" | "guardar" | "copiar"; mensaje: string }
+  | { nombre: "drive-conectar-clic" }
+  | { nombre: "drive-desconectado" }
   | { nombre: "enlace-social-clic"; red: "github" | "linkedin" };
 
 let cliente: Promise<PostHog | null> | null = null;
+/** El cliente ya iniciado, para usarlo sin esperar (por ejemplo, justo antes de navegar). */
+let instancia: PostHog | null = null;
 
 function obtenerCliente(): Promise<PostHog | null> {
   if (!browser || import.meta.env.DEV || !POSTHOG_KEY) return Promise.resolve(null);
@@ -30,6 +34,8 @@ function obtenerCliente(): Promise<PostHog | null> {
           defaults: "2025-05-24",
           person_profiles: "identified_only",
         });
+        posthog.register_once({ drive: false });
+        instancia = posthog;
         return posthog;
       })
       .catch(() => null);
@@ -41,16 +47,21 @@ export function iniciarAnalitica() {
   void obtenerCliente();
 }
 
-export function registrarPreferencias(props: { paleta?: string; modo?: string }) {
-  void obtenerCliente().then((posthog) => posthog?.register(props));
+/** Usa el cliente en el acto si ya está iniciado; si no, cuando termine de cargar. */
+function conCliente(usar: (posthog: PostHog) => void) {
+  if (instancia) {
+    usar(instancia);
+    return;
+  }
+  void obtenerCliente().then((posthog) => posthog && usar(posthog));
+}
+
+export function registrarPreferencias(props: { paleta?: string; modo?: string; drive?: boolean }) {
+  conCliente((posthog) => posthog.register(props));
 }
 
 export function registrarEvento({ nombre, ...props }: Evento) {
   const url = browser ? window.location.origin + window.location.pathname : "";
-  void obtenerCliente().then((posthog) =>
-    posthog?.capture(nombre, {
-      ...props,
-      $current_url: url,
-    }),
-  );
+  const payload = { ...props, $current_url: url };
+  conCliente((posthog) => posthog.capture(nombre, payload));
 }

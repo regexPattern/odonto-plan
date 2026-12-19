@@ -12,6 +12,6 @@ Por eso agregamos al Worker de Cloudflare que ya sirve el sitio unas pocas rutas
 
 ## Consequences
 
-- El sitio deja de ser 100 % estático: el despliegue incluye código del Worker y dos secretos: el client secret de Google y la clave de cifrado de la cookie.
+- El sitio deja de ser 100 % estático: el despliegue incluye código del Worker y dos secretos: el client secret de Google y la clave de cifrado de la cookie. El client ID no es secreto, pero se carga junto con ellos para tener la configuración de Google en un solo lugar.
 - La app de Google Cloud tiene que estar publicada "En producción". En modo "Testing", los refresh tokens vencen a los 7 días. `drive.appdata` es un scope no sensible, así que no hace falta la verificación de Google.
 - La API de Drive no admite escrituras condicionales (`If-Match`). Los conflictos se detectan en el cliente comparando el campo `version` del archivo; queda una ventana de carrera chica que aceptamos.
