@@ -18,7 +18,7 @@
   const elegirModo = (id: (typeof MODOS)[number]["id"]) => {
     setMode(id);
     registrarPreferencias({ modo: id });
-    registrarEvento({ nombre: "modo_elegido", modo: id });
+    registrarEvento({ nombre: "modo-elegido", modo: id });
   };
 
   const opcion =

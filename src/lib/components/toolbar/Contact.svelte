@@ -58,7 +58,7 @@
         <li>
           <a
             href={url}
-            onclick={() => registrarEvento({ nombre: "enlace_social_clic", red })}
+            onclick={() => registrarEvento({ nombre: "enlace-social-clic", red })}
             target="_blank"
             rel="noopener noreferrer"
             class={fila}

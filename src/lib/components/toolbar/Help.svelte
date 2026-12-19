@@ -41,7 +41,7 @@
   ];
 
   function elegir(opcion: Opcion) {
-    registrarEvento({ nombre: "ayuda_opcion_clic", opcion: opcion.id });
+    registrarEvento({ nombre: "ayuda-opcion-clic", opcion: opcion.id });
     ui.ayudaAbierta = false;
     opcion.mostrar();
   }

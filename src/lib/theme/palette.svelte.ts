@@ -24,7 +24,7 @@ class Paleta {
     document.documentElement.dataset.palette = id;
     guardar(CLAVES.paleta, id);
     registrarPreferencias({ paleta: id });
-    registrarEvento({ nombre: "paleta_elegida", paleta: id });
+    registrarEvento({ nombre: "paleta-elegida", paleta: id });
   }
 }
 

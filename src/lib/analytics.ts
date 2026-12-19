@@ -4,15 +4,15 @@ import type { PostHog } from "posthog-js";
 
 type Evento =
   | { nombre: "$pageview" }
-  | { nombre: "paleta_elegida"; paleta: string }
-  | { nombre: "modo_elegido"; modo: string }
-  | { nombre: "ayuda_opcion_clic"; opcion: string }
-  | { nombre: "sync_copiado"; tipo: "enlace" | "codigo" }
-  | { nombre: "sync_previsualizado"; origen: "pegado" | "enlace"; materias: number }
-  | { nombre: "sync_aplicado"; materias: number }
-  | { nombre: "sync_revertido" }
-  | { nombre: "sync_error"; etapa: "previsualizar" | "guardar" | "copiar"; mensaje: string }
-  | { nombre: "enlace_social_clic"; red: "github" | "linkedin" };
+  | { nombre: "paleta-elegida"; paleta: string }
+  | { nombre: "modo-elegido"; modo: string }
+  | { nombre: "ayuda-opcion-clic"; opcion: string }
+  | { nombre: "sync-copiado"; tipo: "enlace" | "codigo" }
+  | { nombre: "sync-previsualizado"; origen: "pegado" | "enlace"; materias: number }
+  | { nombre: "sync-aplicado"; materias: number }
+  | { nombre: "sync-revertido" }
+  | { nombre: "sync-error"; etapa: "previsualizar" | "guardar" | "copiar"; mensaje: string }
+  | { nombre: "enlace-social-clic"; red: "github" | "linkedin" };
 
 let cliente: Promise<PostHog | null> | null = null;
 
