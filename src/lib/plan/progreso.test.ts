@@ -3,7 +3,9 @@ import { esElectiva, MATERIAS, PLAN, type Plan } from "./index.js";
 import {
   calcularProgreso,
   ELECTIVAS_REQUERIDAS,
+  estadoMateria,
   indiceAnioActual,
+  normalizarAprobadas,
   TOTAL_MATERIAS,
   TOTAL_OBLIGATORIAS,
 } from "./progreso.js";
@@ -77,5 +79,55 @@ describe("indiceAnioActual", () => {
 
   it("con todas las obligatorias aprobadas es el 6to año: las electivas no son un año", () => {
     expect(indiceAnioActual(aprobar(obligatorias))).toBe(INDICE.sexto);
+  });
+});
+
+describe("estadoMateria", () => {
+  const correlatividades = { B: ["A"], C: ["A", "B"] };
+  const estado = (codigo: string, aprobadas: string[]) =>
+    estadoMateria(codigo, new Set(aprobadas), correlatividades);
+
+  it("marca aprobada la materia aprobada, tenga o no correlativas", () => {
+    expect(estado("B", ["B"])).toBe("aprobada");
+  });
+
+  it("desbloquea una materia sin correlativas o con todas aprobadas", () => {
+    expect(estado("A", [])).toBe("desbloqueada");
+    expect(estado("C", ["A", "B"])).toBe("desbloqueada");
+  });
+
+  it("bloquea una materia con alguna correlativa sin aprobar", () => {
+    expect(estado("C", ["A"])).toBe("bloqueada");
+  });
+});
+
+describe("normalizarAprobadas", () => {
+  const [primera, segunda] = MATERIAS;
+
+  it("descarta lo que no es una materia del plan con calificación válida", () => {
+    expect(
+      normalizarAprobadas([
+        { codigo: primera.codigo, calificacion: 7 },
+        { codigo: "NO-EXISTE", calificacion: 7 },
+        { codigo: segunda.codigo, calificacion: 3 },
+        { codigo: segunda.codigo },
+        null,
+        "texto",
+      ]),
+    ).toEqual([{ codigo: primera.codigo, calificacion: 7 }]);
+  });
+
+  it("deja una sola entrada por materia: la última", () => {
+    expect(
+      normalizarAprobadas([
+        { codigo: primera.codigo, calificacion: 5 },
+        { codigo: primera.codigo, calificacion: 9 },
+      ]),
+    ).toEqual([{ codigo: primera.codigo, calificacion: 9 }]);
+  });
+
+  it("devuelve una lista vacía si los datos no son una lista", () => {
+    expect(normalizarAprobadas({ codigo: primera.codigo })).toEqual([]);
+    expect(normalizarAprobadas(null)).toEqual([]);
   });
 });

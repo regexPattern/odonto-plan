@@ -5,80 +5,68 @@
   import { mode } from "mode-watcher";
   import { onMount, tick } from "svelte";
   import logo from "#lib/assets/favicon.svg";
-  import AyudaPopover from "#lib/components/AyudaPopover.svelte";
-  import ControlesPane from "#lib/components/ControlesPane.svelte";
-  import EnlacesSociales from "#lib/components/EnlacesSociales.svelte";
-  import IntroduccionPlan from "#lib/components/IntroduccionPlan.svelte";
-  import MateriaSeleccionada from "#lib/components/MateriaSeleccionada.svelte";
-  import Metadatos from "#lib/components/Metadatos.svelte";
+  import FichaMateria from "#lib/components/FichaMateria.svelte";
+  import Intro from "#lib/components/Intro.svelte";
+  import Metadata from "#lib/components/Metadata.svelte";
   import ProgresoCarrera from "#lib/components/ProgresoCarrera.svelte";
-  import SelectorPaleta from "#lib/components/SelectorPaleta.svelte";
-  import SincronizarProgreso from "#lib/components/SincronizarProgreso.svelte";
-  import { nodeTypes } from "#lib/graph/index.js";
+  import Sincronizar from "#lib/components/sincronizar/Sincronizar.svelte";
+  import Contact from "#lib/components/toolbar/Contact.svelte";
+  import Controls from "#lib/components/toolbar/Controls.svelte";
+  import Help from "#lib/components/toolbar/Help.svelte";
+  import Theme from "#lib/components/toolbar/Theme.svelte";
+  import { TIPOS_DE_NODO } from "#lib/graph/index.js";
   import { MAX_ZOOM, MIN_ZOOM } from "#lib/graph/layout.js";
   import graph from "#lib/graph/state.svelte.js";
-  import { guardarViewport, VISTA_CBC } from "#lib/graph/viewport.js";
-  import { cargarMateriasAprobadas } from "#lib/plan/storage.js";
-  import { NOMBRE_SITIO } from "#lib/sitio.js";
-  import { ICONO } from "#lib/ui/iconos.js";
-  import { siguienteFrame } from "#lib/ui/pantalla.js";
+  import { guardarVista, VISTA_PRERENDER } from "#lib/graph/viewport.js";
+  import ViewportControl from "#lib/graph/ViewportControl.svelte";
+  import progreso from "#lib/progreso/state.svelte.js";
+  import { NOMBRE_SITIO } from "#lib/site.js";
+  import { ICONO } from "#lib/ui/icons.js";
+  import { siguienteFrame } from "#lib/ui/screen.js";
+  import ui from "#lib/ui/state.svelte.js";
 
-  let viewport = $state({ ...VISTA_CBC });
-  let controles: ControlesPane | undefined = $state();
-
-  // Montar la sincronización y la barra recién cuando el progreso local ya está cargado.
-  let cargado = $state(false);
   let introduccionLista = $state(false);
 
   onMount(async () => {
-    const materiasAprobadas = cargarMateriasAprobadas();
-    if (materiasAprobadas !== null) graph.materiasAprobadas = materiasAprobadas;
-    cargado = true;
-    // Dos frames: que el estado real ya esté pintado antes de quitar el estilo provisorio.
+    progreso.cargar();
+    // Dos frames: el navegador tiene que haber pintado el progreso real.
     await tick();
     await siguienteFrame();
     await siguienteFrame();
     delete document.documentElement.dataset.progresoPendiente;
   });
-
-  async function vistaInicializada() {
-    await tick();
-    await controles?.inicializarVista();
-    delete document.documentElement.dataset.vistaPendiente;
-  }
 </script>
 
-<Metadatos />
+<Metadata />
 
 <main>
   <div id="grafo" class="h-dvh w-full" aria-label="Grafo interactivo de materias">
     <SvelteFlow
       bind:nodes={graph.nodes}
       bind:edges={graph.edges}
-      {nodeTypes}
+      nodeTypes={TIPOS_DE_NODO}
       nodesFocusable={false}
       nodesDraggable={false}
       edgesFocusable={false}
       defaultEdgeOptions={{ selectable: false }}
-      onnodeclick={(e) => {
-        if (e.node.type === "materia") {
-          graph.seleccionarMateria(e.node.data);
-        } else {
-          graph.deseleccionarMateria();
-        }
+      onnodeclick={({ node }) => {
+        ui.alTocarGrafo();
+        if (node.type === "materia") ui.seleccionar(node.id);
+        else ui.deseleccionar();
       }}
-      onpaneclick={() => graph.deseleccionarMateria()}
+      onpaneclick={() => {
+        ui.alTocarGrafo();
+        ui.deseleccionar();
+      }}
+      onmovestart={(evento) => evento && ui.alTocarGrafo()}
+      onmoveend={(_, vista) => guardarVista(vista)}
       colorMode={mode.current ?? "light"}
-      initialViewport={VISTA_CBC}
-      bind:viewport
-      oninit={vistaInicializada}
-      onmoveend={(_, vista) => guardarViewport(vista)}
+      initialViewport={VISTA_PRERENDER}
       zoomOnDoubleClick={false}
       minZoom={MIN_ZOOM}
       maxZoom={MAX_ZOOM}
     >
-      <!-- Una sola capa para maquetar todo con Tailwind: en mobile la ficha de la materia
-         va como panel inferior sobre el progreso; desde lg vuelve a las esquinas. -->
+      <ViewportControl />
       <Panel position="top-left" class="pointer-events-none! inset-0! m-0!">
         <div
           class="pointer-events-auto absolute top-2 left-2 flex h-10 items-center gap-2 bg-panel/60 px-2 backdrop-blur-sm sm:h-11 lg:top-4 lg:left-4"
@@ -91,7 +79,7 @@
 
         <div class="pointer-events-auto absolute top-2 right-2 lg:top-4 lg:right-4">
           {#if introduccionLista}
-            <AyudaPopover />
+            <Help />
           {/if}
         </div>
 
@@ -100,35 +88,31 @@
           role="group"
           aria-label="Herramientas"
         >
-          <ControlesPane bind:this={controles} />
+          <Controls />
           <div class="mx-1 hidden h-8 w-px bg-borde sm:block" aria-hidden="true"></div>
-          {#if cargado}
-            <SincronizarProgreso />
+          {#if progreso.cargado}
+            <Sincronizar />
           {:else}
-            <!-- Reserva el lugar del botón (mismo tamaño) para que no salte al montarse. -->
             <button class="boton-herramienta" disabled aria-hidden="true" tabindex="-1">
               <span class="flex shrink-0"><CloudUpload {...ICONO.control} /></span>
             </button>
           {/if}
-          <SelectorPaleta />
+          <Theme />
           <div class="mx-1 hidden h-8 w-px bg-borde sm:block" aria-hidden="true"></div>
-          <EnlacesSociales />
+          <Contact />
         </div>
 
-        <!-- Ficha y progreso se apilan a la izquierda, con ancho acotado desde sm;
-           desde lg cada uno se ancla a su esquina. -->
         <div
           class="pointer-events-none absolute inset-x-2 bottom-2 flex flex-col items-start gap-2 lg:contents"
         >
           <div
-            data-panel-materia
             class="pointer-events-auto w-full sm:w-72 lg:absolute lg:inset-x-auto lg:top-20 lg:right-4 lg:w-auto"
           >
-            <MateriaSeleccionada />
+            <FichaMateria />
           </div>
 
           <div class="pointer-events-auto w-full sm:w-auto lg:absolute lg:bottom-4 lg:left-4">
-            <ProgresoCarrera cargando={!cargado} />
+            <ProgresoCarrera />
           </div>
         </div>
       </Panel>
@@ -136,5 +120,5 @@
       <Background />
     </SvelteFlow>
   </div>
-  <IntroduccionPlan onlista={() => (introduccionLista = true)} />
+  <Intro onlista={() => (introduccionLista = true)} />
 </main>

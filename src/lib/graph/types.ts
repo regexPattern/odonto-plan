@@ -1,26 +1,22 @@
 import type { Node } from "@xyflow/svelte";
-import type { Duracion } from "#lib/plan/index.js";
+import type { EstadoMateria } from "#lib/plan/progreso.js";
 
-export type EstadoMateria = "aprobada" | "bloqueada" | "desbloqueada";
-
-export type AnioNodeData = {
+export type DatosAnio = {
   indice: number;
   descripcion: string;
   width: number;
   height: number;
 };
 
-export type MateriaNodeData = {
+export type DatosMateria = {
   codigo: string;
   nombre: string;
-  duracion: Duracion;
-  horas: string;
   estado: EstadoMateria;
   calificacion: number | null;
   width: number;
   height: number;
 };
 
-export type AnioNodeType = Node<AnioNodeData, "anio">;
-export type MateriaNodeType = Node<MateriaNodeData, "materia">;
-export type PlanNodeType = AnioNodeType | MateriaNodeType;
+export type NodoAnio = Node<DatosAnio, "anio">;
+export type NodoMateria = Node<DatosMateria, "materia">;
+export type NodoPlan = NodoAnio | NodoMateria;

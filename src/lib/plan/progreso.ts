@@ -1,7 +1,6 @@
-import type { MateriaAprobada } from "./calificacion.js";
-import { esAnioElectivas, esElectiva, MATERIAS, PLAN, type Plan } from "./index.js";
+import { esCalificacion, type MateriaAprobada } from "./calificacion.js";
+import { esAnioElectivas, esElectiva, MATERIAS, materiaDe, PLAN, type Plan } from "./index.js";
 
-/** Solo hace falta aprobar 2 electivas para recibirse. */
 export const ELECTIVAS_REQUERIDAS = 2;
 
 const CODIGOS_ELECTIVAS = new Set(MATERIAS.filter(esElectiva).map(({ codigo }) => codigo));
@@ -10,10 +9,8 @@ export const TOTAL_MATERIAS = TOTAL_OBLIGATORIAS + ELECTIVAS_REQUERIDAS;
 
 export type Progreso = {
   obligatoriasAprobadas: number;
-  /** Acotado a ELECTIVAS_REQUERIDAS: las electivas extra no suman. */
   electivasAprobadas: number;
   aprobadas: number;
-  /** 0–100, sin redondear. */
   porcentaje: number;
   completa: boolean;
 };
@@ -32,11 +29,6 @@ export function calcularProgreso(aprobadas: readonly MateriaAprobada[]): Progres
   };
 }
 
-/**
- * Índice del año actual: el primer año no superado. Un año queda superado cuando están
- * aprobadas todas sus obligatorias que son correlativas de alguna materia del año siguiente.
- * Si están todos superados, es el último año (las electivas no son un año).
- */
 export function indiceAnioActual(aprobadas: readonly MateriaAprobada[], plan: Plan = PLAN): number {
   const codigos = new Set(aprobadas.map(({ codigo }) => codigo));
   const anios = plan.anios.filter((anio) => !esAnioElectivas(anio));
@@ -49,4 +41,29 @@ export function indiceAnioActual(aprobadas: readonly MateriaAprobada[], plan: Pl
     return anio.materias.some(({ codigo }) => bloqueantes.has(codigo) && !codigos.has(codigo));
   });
   return plan.anios.indexOf(anios[indice]);
+}
+
+export type EstadoMateria = "aprobada" | "desbloqueada" | "bloqueada";
+
+export function estadoMateria(
+  codigo: string,
+  codigosAprobados: ReadonlySet<string>,
+  correlatividades: Plan["correlatividades"] = PLAN.correlatividades,
+): EstadoMateria {
+  if (codigosAprobados.has(codigo)) return "aprobada";
+  const correlativas = correlatividades[codigo] ?? [];
+  return correlativas.every((c) => codigosAprobados.has(c)) ? "desbloqueada" : "bloqueada";
+}
+
+export function normalizarAprobadas(datos: unknown): MateriaAprobada[] {
+  if (!Array.isArray(datos)) return [];
+  const calificaciones = new Map<string, number>();
+  for (const dato of datos) {
+    if (typeof dato !== "object" || dato === null) continue;
+    const { codigo, calificacion } = dato as Record<string, unknown>;
+    if (typeof codigo === "string" && materiaDe(codigo) && esCalificacion(calificacion)) {
+      calificaciones.set(codigo, calificacion);
+    }
+  }
+  return [...calificaciones].map(([codigo, calificacion]) => ({ codigo, calificacion }));
 }

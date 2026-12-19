@@ -1,10 +1,8 @@
 import type { NodeTypes } from "@xyflow/svelte";
-import AnioNode from "./components/AnioNode.svelte";
-import MateriaNode from "./components/MateriaNode.svelte";
+import Anio from "./nodes/Anio.svelte";
+import Materia from "./nodes/Materia.svelte";
 
-export type * from "./types.js";
-
-export const nodeTypes: NodeTypes = {
-  anio: AnioNode,
-  materia: MateriaNode,
+export const TIPOS_DE_NODO: NodeTypes = {
+  anio: Anio,
+  materia: Materia,
 };

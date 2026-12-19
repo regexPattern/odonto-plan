@@ -6,8 +6,8 @@
 @import "@withicons/motion/icons/palette.css";
 @import "@withicons/motion/icons/id-card.css";
 @import "@withicons/motion/icons/party-popper.css";
-@import "#lib/theme/paletas.css";
-@import "#lib/theme/interfaz.css";
+@import "#lib/theme/palettes.css";
+@import "#lib/theme/ui.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 @custom-variant aprobada (&:where(.aprobada));
@@ -16,7 +16,7 @@
 
 @theme {
   /* Placeholders para que Tailwind genere las utilidades; los valores reales los define
-     cada paleta en lib/theme/paletas.css e interfaz.css. */
+     cada paleta en lib/theme/palettes.css e ui.css. */
   --color-bg-aprobada: transparent;
   --color-border-aprobada: transparent;
   --color-fg-aprobada: transparent;
@@ -153,19 +153,16 @@ html[data-progreso-pendiente] .materia-superficie {
   opacity: 1;
 }
 
-/* Iconos kawaii: sin el corazón decorativo en toda la app. */
 .withi .wm-deco {
   display: none;
 }
 
 @layer base {
-  /* Foco visible sólo con teclado; el outline sigue el border-radius del elemento. */
   :focus-visible {
     outline: 2px solid var(--color-link-outline);
     outline-offset: 2px;
   }
 
-  /* Paneles no interactivos: sin anillo. */
   [role="tabpanel"]:focus-visible {
     outline: none;
   }

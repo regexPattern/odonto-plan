@@ -1,6 +1,5 @@
 import { PLAN } from "./index.js";
 
-/** Solo las materias aprobadas tienen calificación: la nota del final, de 4 a 10. */
 export const CALIFICACION_MINIMA = 4;
 export const CALIFICACION_MAXIMA = 10;
 
@@ -15,10 +14,6 @@ export const esCalificacion = (calificacion: unknown): calificacion is number =>
   calificacion >= CALIFICACION_MINIMA &&
   calificacion <= CALIFICACION_MAXIMA;
 
-/**
- * Valida aprobar una materia con `calificacion`, o quitarle la aprobación con `null`.
- * Devuelve un mensaje de error si el cambio no es válido, o `null` si se puede aplicar.
- */
 export function validarCambioCalificacion(
   codigo: string,
   calificacion: number | null,

@@ -6,167 +6,121 @@ import {
   tieneDependientes,
   type MateriaPlan,
 } from "#lib/plan/index.js";
-import type { AnioNodeType, MateriaNodeType, PlanNodeType } from "./types.js";
+import { estadoMateria } from "#lib/plan/progreso.js";
+import type { NodoAnio, NodoMateria, NodoPlan } from "./types.js";
 
-const MATERIA_WIDTH = 256;
-const MATERIA_HEIGHT = 72;
-const ANIO_NODE_HEIGHT = 40;
-const HANDLE_SIZE = 6;
-const CUATRI_GAP_X = 80;
-export const ANUAL_WIDTH = MATERIA_WIDTH * 2 + CUATRI_GAP_X;
-export const ANIO_GAP_X = ANUAL_WIDTH + 160;
+const ANCHO_MATERIA = 256;
+const ALTO_MATERIA = 72;
+const ALTO_ANIO = 40;
+const TAMANIO_HANDLE = 6;
+const SEPARACION_CUATRIMESTRES = 80;
+const ANCHO_ANIO = ANCHO_MATERIA * 2 + SEPARACION_CUATRIMESTRES;
+const DISTANCIA_ENTRE_ANIOS = ANCHO_ANIO + 160;
+const DISTANCIA_ENTRE_FILAS = 110;
+const INICIO_MATERIAS_Y = ALTO_ANIO + (DISTANCIA_ENTRE_FILAS - ALTO_MATERIA);
+
 export const MIN_ZOOM = 0.4;
 export const MAX_ZOOM = 1;
-const FILA_GAP_Y = 110;
-const MATERIAS_OFFSET_Y = ANIO_NODE_HEIGHT + (FILA_GAP_Y - MATERIA_HEIGHT);
 
-/**
- * Vista que centra la columna de un año. En pantallas angostas baja el zoom para que
- * el año entre completo en el ancho, sin tener que achicar los nodos.
- */
-export const vistaParaAnio = (anio: number, ancho: number) => {
-  const zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, (ancho - 16) / ANUAL_WIDTH));
+const MARGEN_LATERAL = 16;
+/** Mismo breakpoint que `sm:` de Tailwind. */
+const ANCHO_SM = 640;
+const MARGEN_SUPERIOR = 100;
+const MARGEN_SUPERIOR_MOBILE = 72;
+
+export function vistaParaAnio(anio: number, ancho: number) {
+  const zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, (ancho - MARGEN_LATERAL) / ANCHO_ANIO));
   return {
-    x: ancho / 2 - (anio * ANIO_GAP_X + ANUAL_WIDTH / 2) * zoom,
-    y: ancho < 640 ? 72 : 100,
+    x: ancho / 2 - (anio * DISTANCIA_ENTRE_ANIOS + ANCHO_ANIO / 2) * zoom,
+    y: ancho < ANCHO_SM ? MARGEN_SUPERIOR_MOBILE : MARGEN_SUPERIOR,
     zoom,
   };
-};
+}
 
-const posicionesMaterias = new Map<string, XYPosition>();
+const posiciones = new Map<string, XYPosition>();
 
-for (const [anio, anioPlan] of PLAN.anios.entries()) {
-  const baseX = anio * ANIO_GAP_X;
-  const xC1 = baseX;
-  const xC2 = baseX + MATERIA_WIDTH + CUATRI_GAP_X;
-  const xCentro = baseX + (ANUAL_WIDTH - MATERIA_WIDTH) / 2;
+function apilar(materias: readonly MateriaPlan[], x: number, y: number) {
+  for (const [fila, materia] of materias.entries()) {
+    posiciones.set(materia.codigo, { x, y: y + fila * DISTANCIA_ENTRE_FILAS });
+  }
+  return y + materias.length * DISTANCIA_ENTRE_FILAS;
+}
 
-  if (esAnioElectivas(anioPlan)) {
-    for (const [filaIndex, materia] of anioPlan.materias.entries()) {
-      posicionesMaterias.set(materia.codigo, {
-        x: xCentro,
-        y: MATERIAS_OFFSET_Y + filaIndex * FILA_GAP_Y,
-      });
-    }
+for (const [indice, anio] of PLAN.anios.entries()) {
+  const x1 = indice * DISTANCIA_ENTRE_ANIOS;
+  const x2 = x1 + ANCHO_MATERIA + SEPARACION_CUATRIMESTRES;
+  const xCentro = x1 + (ANCHO_ANIO - ANCHO_MATERIA) / 2;
 
+  if (esAnioElectivas(anio)) {
+    apilar(anio.materias, xCentro, INICIO_MATERIAS_Y);
     continue;
   }
 
-  const anuales: MateriaPlan[] = [];
-  const c1: MateriaPlan[] = [];
-  const c2: MateriaPlan[] = [];
-  const c12: MateriaPlan[] = [];
+  const anuales = anio.materias.filter((m) => m.duracion === "Anual");
+  const cuatrimestrales = anio.materias.filter((m) => m.duracion !== "Anual");
+  const primero = cuatrimestrales.filter((m) => m.cuatriInicial === 1);
+  const segundo = cuatrimestrales.filter((m) => m.cuatriInicial === 2);
+  const cualquiera = cuatrimestrales.filter((m) => Array.isArray(m.cuatriInicial));
 
-  for (const materia of anioPlan.materias) {
-    if (materia.duracion === "Anual") {
-      anuales.push(materia);
-    } else if (Array.isArray(materia.cuatriInicial)) {
-      c12.push(materia);
-    } else if (materia.cuatriInicial === 1) {
-      c1.push(materia);
-    } else if (materia.cuatriInicial === 2) {
-      c2.push(materia);
-    }
-  }
-
-  for (const [filaIndex, materia] of anuales.entries()) {
-    posicionesMaterias.set(materia.codigo, {
-      x: xC1,
-      y: MATERIAS_OFFSET_Y + filaIndex * FILA_GAP_Y,
-    });
-  }
-
-  const inicioYCuatris = MATERIAS_OFFSET_Y + anuales.length * FILA_GAP_Y;
-
-  for (const [filaIndex, materia] of c1.entries()) {
-    posicionesMaterias.set(materia.codigo, {
-      x: xC1,
-      y: inicioYCuatris + filaIndex * FILA_GAP_Y,
-    });
-  }
-
-  for (const [filaIndex, materia] of c2.entries()) {
-    posicionesMaterias.set(materia.codigo, {
-      x: xC2,
-      y: inicioYCuatris + filaIndex * FILA_GAP_Y,
-    });
-  }
-
-  const finYC1 = inicioYCuatris + c1.length * FILA_GAP_Y;
-  const finYC2 = inicioYCuatris + c2.length * FILA_GAP_Y;
-  const inicioYC12 = Math.max(finYC1, finYC2);
-
-  for (const [filaIndex, materia] of c12.entries()) {
-    posicionesMaterias.set(materia.codigo, {
-      x: xCentro,
-      y: inicioYC12 + filaIndex * FILA_GAP_Y,
-    });
-  }
+  const inicioCuatrimestres = apilar(anuales, x1, INICIO_MATERIAS_Y);
+  const finPrimero = apilar(primero, x1, inicioCuatrimestres);
+  const finSegundo = apilar(segundo, x2, inicioCuatrimestres);
+  apilar(cualquiera, xCentro, Math.max(finPrimero, finSegundo));
 }
 
-const anioNodes: AnioNodeType[] = PLAN.anios.map((anioPlan, anioIndex) => ({
-  id: `anio-${anioIndex}`,
-  style: "pointer-events: none;",
-  width: ANUAL_WIDTH,
-  height: ANIO_NODE_HEIGHT,
-  position: {
-    x: anioIndex * ANIO_GAP_X,
-    y: 0,
-  },
-  data: {
-    indice: anioIndex,
-    descripcion: anioPlan.descripcion,
-    width: ANUAL_WIDTH,
-    height: ANIO_NODE_HEIGHT,
-  },
+const nodosAnio: NodoAnio[] = PLAN.anios.map((anio, indice) => ({
+  id: `anio-${indice}`,
   type: "anio",
+  style: "pointer-events: none;",
+  width: ANCHO_ANIO,
+  height: ALTO_ANIO,
+  position: { x: indice * DISTANCIA_ENTRE_ANIOS, y: 0 },
+  data: { indice, descripcion: anio.descripcion, width: ANCHO_ANIO, height: ALTO_ANIO },
 }));
 
 const handle = (type: "source" | "target", x: number) => ({
   type,
   position: type === "source" ? Position.Right : Position.Left,
-  x: x - HANDLE_SIZE / 2,
-  y: (MATERIA_HEIGHT - HANDLE_SIZE) / 2,
-  width: HANDLE_SIZE,
-  height: HANDLE_SIZE,
+  x: x - TAMANIO_HANDLE / 2,
+  y: (ALTO_MATERIA - TAMANIO_HANDLE) / 2,
+  width: TAMANIO_HANDLE,
+  height: TAMANIO_HANDLE,
 });
 
-const materiaNodes: MateriaNodeType[] = PLAN.anios.flatMap((a) =>
-  a.materias.map((m) => {
-    const width = m.duracion === "Anual" ? ANUAL_WIDTH : MATERIA_WIDTH;
-    const tieneCorrelativas = correlativasDe(m.codigo).length > 0;
+const SIN_APROBADAS = new Set<string>();
+
+const nodosMateria: NodoMateria[] = PLAN.anios.flatMap((anio) =>
+  anio.materias.map((materia) => {
+    const width = materia.duracion === "Anual" ? ANCHO_ANIO : ANCHO_MATERIA;
     return {
-      id: m.codigo,
-      position: posicionesMaterias.get(m.codigo)!,
+      id: materia.codigo,
+      type: "materia",
+      position: posiciones.get(materia.codigo)!,
       width,
-      height: MATERIA_HEIGHT,
+      height: ALTO_MATERIA,
       handles: [
-        ...(tieneCorrelativas ? [handle("target", 0)] : []),
-        ...(tieneDependientes(m.codigo) ? [handle("source", width)] : []),
+        ...(correlativasDe(materia.codigo).length > 0 ? [handle("target", 0)] : []),
+        ...(tieneDependientes(materia.codigo) ? [handle("source", width)] : []),
       ],
       data: {
-        codigo: m.codigo,
-        nombre: m.nombre,
-        duracion: m.duracion,
-        horas: m.horas,
-        estado: tieneCorrelativas ? "bloqueada" : "desbloqueada",
+        codigo: materia.codigo,
+        nombre: materia.nombre,
+        estado: estadoMateria(materia.codigo, SIN_APROBADAS),
         calificacion: null,
         width,
-        height: MATERIA_HEIGHT,
+        height: ALTO_MATERIA,
       },
-      type: "materia",
     };
   }),
 );
 
-export const rawNodes: PlanNodeType[] = [...anioNodes, ...materiaNodes];
+export const NODOS: readonly NodoPlan[] = [...nodosAnio, ...nodosMateria];
 
-export const rawEdges: Edge[] = Object.entries(PLAN.correlatividades)
-  .filter(([_, correlativas]) => correlativas.length)
-  .flatMap(([materia, correlativas]) =>
-    correlativas.map((c) => ({
-      id: `${c}->${materia}`,
-      source: c,
+export const ARISTAS: readonly Edge[] = Object.entries(PLAN.correlatividades).flatMap(
+  ([materia, correlativas]) =>
+    correlativas.map((correlativa) => ({
+      id: `${correlativa}->${materia}`,
+      source: correlativa,
       target: materia,
     })),
-  );
+);

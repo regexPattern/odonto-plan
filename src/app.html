@@ -3,47 +3,6 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <script>
-      try {
-        // Mantener sincronizado con STORAGE_VERSION y CLAVES en src/lib/storage.ts.
-        const version = 1;
-        const clave = "odonto-plan:paleta";
-        const paleta =
-          localStorage.getItem(`${clave}:v${version}`) ??
-          (version === 1 ? localStorage.getItem(clave) : null);
-        // Mantener sincronizado con PALETAS_LEGACY en src/lib/palette/index.ts.
-        const anteriores = {
-          oceano: "blue-amber",
-          bosque: "emerald-lime",
-          atardecer: "orange-violet",
-        };
-        if (paleta) {
-          document.documentElement.dataset.palette = Object.hasOwn(anteriores, paleta)
-            ? anteriores[paleta]
-            : paleta;
-        }
-      } catch {}
-    </script>
-    <script>
-      try {
-        // Mantener sincronizado con CLAVES.viewport y MIN_ZOOM/MAX_ZOOM de src/lib/graph/layout.ts.
-        const { x, y, zoom } = JSON.parse(localStorage.getItem("odonto-plan:viewport:v1"));
-        if ([x, y, zoom].every(Number.isFinite) && zoom >= 0.4 && zoom <= 1) {
-          document.documentElement.style.setProperty(
-            "--vista-inicial",
-            `translate(${x}px, ${y}px) scale(${zoom})`,
-          );
-          document.documentElement.dataset.vistaPendiente = "";
-        }
-      } catch {}
-      document.documentElement.dataset.progresoPendiente = "";
-      try {
-        // Mantener sincronizado con CLAVES.introVista en src/lib/storage.ts.
-        if (localStorage.getItem("odonto-plan:intro-vista:v1") !== null) {
-          document.documentElement.dataset.introVista = "";
-        }
-      } catch {}
-    </script>
     %sveltekit.head%
   </head>
   <body data-sveltekit-preload-data="hover">

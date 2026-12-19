@@ -1,82 +1,45 @@
-import { esCalificacion, type MateriaAprobada } from "#lib/plan/calificacion.js";
-import { correlativasDe } from "#lib/plan/index.js";
-import { esEscritorio } from "#lib/ui/pantalla.js";
-import { rawEdges, rawNodes } from "./layout.js";
-import type { MateriaNodeData } from "./types.js";
+import type { Edge } from "@xyflow/svelte";
+import progreso from "#lib/progreso/state.svelte.js";
+import ui from "#lib/ui/state.svelte.js";
+import { ARISTAS, NODOS } from "./layout.js";
+import type { NodoPlan } from "./types.js";
 
-class GraphState {
-  public nodes = $state.raw(rawNodes);
-  public edges = $state.raw(rawEdges);
-  private codigoMateriaSeleccionada = $state<string | null>(null);
+function conProgreso(nodo: NodoPlan): NodoPlan {
+  if (nodo.type !== "materia") return nodo;
+  const estado = progreso.estadoDe(nodo.id);
+  const calificacion = progreso.calificacionDe(nodo.id);
+  if (nodo.data.estado === estado && nodo.data.calificacion === calificacion) return nodo;
+  return { ...nodo, data: { ...nodo.data, estado, calificacion } };
+}
 
-  public materiaSeleccionada = $derived.by(() => {
-    const node = this.nodes.find(
-      (node) => node.type === "materia" && node.data.codigo === this.codigoMateriaSeleccionada,
-    );
-    return node?.type === "materia" ? node.data : null;
-  });
+function conSeleccion(arista: Edge, seleccion: string | null): Edge {
+  const activa = seleccion !== null && (arista.source === seleccion || arista.target === seleccion);
+  const clase = activa ? "edge-activo" : undefined;
+  return arista.class === clase ? arista : { ...arista, class: clase };
+}
 
-  public seleccionarMateria(materia: MateriaNodeData) {
-    this.codigoMateriaSeleccionada = materia.codigo;
-    this.activarEdgesMateria(materia.codigo);
+/** xyflow escribe sus cambios, como las medidas, por `bind:nodes` y `bind:edges`. */
+class Graph {
+  #nodes = $state.raw<NodoPlan[]>([...NODOS]);
+  #edges = $state.raw<Edge[]>([...ARISTAS]);
+  #nodesConProgreso = $derived(this.#nodes.map(conProgreso));
+  #edgesConSeleccion = $derived(this.#edges.map((a) => conSeleccion(a, ui.materiaSeleccionada)));
+
+  get nodes() {
+    return this.#nodesConProgreso;
   }
 
-  public deseleccionarMateria() {
-    this.codigoMateriaSeleccionada = null;
-    this.activarEdgesMateria(null);
+  set nodes(nodes: NodoPlan[]) {
+    this.#nodes = nodes;
   }
 
-  // En pantallas chicas la ficha compite por el espacio con los popovers de la barra.
-  public deseleccionarMateriaEnMobile() {
-    if (!esEscritorio()) this.deseleccionarMateria();
+  get edges() {
+    return this.#edgesConSeleccion;
   }
 
-  public get materiasAprobadas(): MateriaAprobada[] {
-    return this.nodes.flatMap(({ type, data }) =>
-      type === "materia" && data.estado === "aprobada" && esCalificacion(data.calificacion)
-        ? [{ codigo: data.codigo, calificacion: data.calificacion }]
-        : [],
-    );
-  }
-
-  public set materiasAprobadas(materiasAprobadas: readonly MateriaAprobada[]) {
-    const codigosMaterias = new Set(
-      this.nodes.flatMap((node) => (node.type === "materia" ? [node.data.codigo] : [])),
-    );
-    const calificaciones = new Map(
-      materiasAprobadas
-        .filter(
-          ({ codigo, calificacion }) => codigosMaterias.has(codigo) && esCalificacion(calificacion),
-        )
-        .map(({ codigo, calificacion }) => [codigo, calificacion]),
-    );
-    const codigosAprobadas = new Set(calificaciones.keys());
-
-    this.nodes = this.nodes.map((node) => {
-      if (node.type !== "materia") return node;
-
-      const calificacion = calificaciones.get(node.data.codigo) ?? null;
-      const correlativas = correlativasDe(node.data.codigo);
-      const estado =
-        calificacion !== null
-          ? "aprobada"
-          : correlativas.every((codigo) => codigosAprobadas.has(codigo))
-            ? "desbloqueada"
-            : "bloqueada";
-
-      return { ...node, data: { ...node.data, calificacion, estado } };
-    });
-  }
-
-  private activarEdgesMateria(codigoMateria: string | null) {
-    this.edges = this.edges.map((edge) => ({
-      ...edge,
-      class:
-        codigoMateria !== null && (edge.source === codigoMateria || edge.target === codigoMateria)
-          ? "edge-activo"
-          : undefined,
-    }));
+  set edges(edges: Edge[]) {
+    this.#edges = edges;
   }
 }
 
-export default new GraphState();
+export default new Graph();

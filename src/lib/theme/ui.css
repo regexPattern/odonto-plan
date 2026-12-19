@@ -1,0 +1,107 @@
+:root {
+  color-scheme: light;
+
+  --superficie-base: white;
+  --superficie-opacidad: 0.72;
+  --superficie-opacidad-fuerte: 0.88;
+  --superficie-blur: 24px;
+  --superficie-sombra: 0 0 12px rgb(0 0 0 / 0.08);
+
+  --color-panel: color-mix(
+    in srgb,
+    var(--superficie-base) calc(var(--superficie-opacidad) * 100%),
+    transparent
+  );
+  --color-panel-fuerte: color-mix(
+    in srgb,
+    var(--superficie-base) calc(var(--superficie-opacidad-fuerte) * 100%),
+    transparent
+  );
+  --color-borde: var(--color-zinc-300);
+  --color-borde-fuerte: var(--color-zinc-400);
+  --color-hover: var(--color-zinc-200);
+  --color-seleccion: var(--color-zinc-300);
+  --color-campo: var(--color-zinc-100);
+  --color-texto: var(--color-zinc-900);
+  --color-texto-suave: var(--color-zinc-700);
+  --color-texto-tenue: var(--color-zinc-500);
+  --color-pista: var(--color-zinc-300);
+  --color-pista-anillo: rgb(0 0 0 / 0.1);
+  --color-link-fuerte: color-mix(in oklab, var(--color-link) 35%, black);
+}
+
+:root.dark {
+  color-scheme: dark;
+
+  --superficie-base: rgb(20 20 20);
+  --superficie-opacidad: 0.62;
+  --superficie-opacidad-fuerte: 0.88;
+
+  --color-borde: rgb(63 63 70 / 0.7);
+  --color-borde-fuerte: var(--color-zinc-600);
+  --color-hover: var(--color-zinc-800);
+  --color-seleccion: var(--color-zinc-700);
+  --color-campo: var(--color-zinc-900);
+  --color-texto: var(--color-zinc-100);
+  --color-texto-suave: var(--color-zinc-300);
+  --color-texto-tenue: var(--color-zinc-400);
+  --color-pista: var(--color-zinc-700);
+  --color-pista-anillo: rgb(255 255 255 / 0.15);
+  --color-link-fuerte: var(--color-link);
+}
+
+@utility superficie {
+  border: 1px solid var(--color-borde);
+  background-color: var(--color-panel);
+  backdrop-filter: blur(var(--superficie-blur));
+  box-shadow: var(--superficie-sombra);
+}
+
+@utility superficie-fuerte {
+  border: 1px solid var(--color-borde);
+  background-color: var(--color-panel-fuerte);
+  backdrop-filter: blur(var(--superficie-blur));
+  box-shadow: var(--superficie-sombra);
+}
+
+.boton-herramienta {
+  @apply flex size-10 items-center justify-center superficie text-texto transition-[color,background-color,border-color,opacity] enabled:hover:bg-hover aria-expanded:bg-seleccion sm:size-11;
+}
+
+@utility texto-aviso {
+  color: var(--color-amber-600);
+
+  @variant dark {
+    color: var(--color-amber-400);
+  }
+}
+
+.ayuda-destacada {
+  --halo: color-mix(in oklab, var(--color-link-outline) 70%, black);
+  animation: ayuda-halo 1.5s ease-out 2;
+}
+
+.dark .ayuda-destacada {
+  --halo: var(--color-link-outline);
+}
+
+@keyframes ayuda-halo {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--halo) 75%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 14px transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ayuda-destacada {
+    animation: none;
+  }
+}
+
+@utility pista {
+  border-radius: calc(infinity * 1px);
+  background-color: var(--color-pista);
+  box-shadow: 0 0 0 1px var(--color-pista-anillo);
+}

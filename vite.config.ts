@@ -10,5 +10,11 @@ export default defineConfig({
       logLevels: ["debug", "log", "info", "warn", "error"],
     },
   },
-  plugins: [tailwindcss(), sveltekit({ adapter: adapter() })],
+  plugins: [
+    tailwindcss(),
+    sveltekit({
+      adapter: adapter(),
+      paths: { origin: "https://odonto-plan.carlosecp.com" },
+    }),
+  ],
 });
