@@ -1,6 +1,6 @@
 import { browser } from "$app/env";
 import { POSTHOG_HOST, POSTHOG_KEY } from "$app/env/public";
-import posthog from "posthog-js";
+import type { PostHog } from "posthog-js";
 
 type Evento =
   | { nombre: "$pageview" }
@@ -14,31 +14,43 @@ type Evento =
   | { nombre: "sync_error"; etapa: "previsualizar" | "guardar" | "copiar"; mensaje: string }
   | { nombre: "enlace_social_clic"; red: "github" | "linkedin" };
 
-let activa = false;
+let cliente: Promise<PostHog | null> | null = null;
+
+function obtenerCliente(): Promise<PostHog | null> {
+  if (!browser || import.meta.env.DEV || !POSTHOG_KEY) return Promise.resolve(null);
+  if (!cliente) {
+    cliente = import("posthog-js")
+      .then(({ default: posthog }) => {
+        posthog.init(POSTHOG_KEY, {
+          api_host: POSTHOG_HOST,
+          capture_pageview: false,
+          autocapture: false,
+          disable_session_recording: true,
+          ui_host: "https://us.posthog.com",
+          defaults: "2025-05-24",
+          person_profiles: "identified_only",
+        });
+        return posthog;
+      })
+      .catch(() => null);
+  }
+  return cliente;
+}
 
 export function iniciarAnalitica() {
-  if (!browser || activa || import.meta.env.DEV || !POSTHOG_KEY) return;
-  posthog.init(POSTHOG_KEY, {
-    api_host: POSTHOG_HOST,
-    capture_pageview: false,
-    autocapture: false,
-    disable_session_recording: true,
-    ui_host: "https://us.posthog.com",
-    defaults: "2025-05-24",
-    person_profiles: "identified_only",
-  });
-  activa = true;
+  void obtenerCliente();
 }
 
 export function registrarPreferencias(props: { paleta?: string; modo?: string }) {
-  if (activa) posthog.register(props);
+  void obtenerCliente().then((posthog) => posthog?.register(props));
 }
 
 export function registrarEvento({ nombre, ...props }: Evento) {
-  iniciarAnalitica();
-  if (activa)
-    posthog.capture(nombre, {
+  const url = browser ? window.location.origin + window.location.pathname : "";
+  void obtenerCliente().then((posthog) =>
+    posthog?.capture(nombre, {
       ...props,
-      $current_url: window.location.origin + window.location.pathname,
-    });
+      $current_url: url,
+    }),
+  );
 }
