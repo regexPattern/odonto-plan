@@ -3,8 +3,13 @@ import { CLAVES } from "./storage.js";
 
 const clave = (valor: string) => JSON.stringify(valor);
 
-/** Corre en el `<head>` antes del primer paint, para que el HTML prerenderizado no parpadee al hidratar. */
-export const SCRIPT_ARRANQUE = `
+/**
+ * Corre en el `<head>` antes del primer paint, para que el HTML prerenderizado no parpadee al hidratar.
+ *
+ * La etiqueta `<script>` se arma aquí y no en el `.svelte`: el escáner de dependencias de Vite extrae
+ * con una regex los bloques `<script>` de los `.svelte`, y tomaría el de la plantilla como un módulo.
+ */
+export const ETIQUETA_ARRANQUE = `<script>
 (() => {
   const html = document.documentElement;
   html.dataset.progresoPendiente = "";
@@ -19,4 +24,4 @@ export const SCRIPT_ARRANQUE = `
     }
   } catch {}
 })();
-`;
+</script>`;
