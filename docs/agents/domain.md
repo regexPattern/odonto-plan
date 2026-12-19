@@ -49,3 +49,7 @@ If the concept you need isn't in the glossary yet, that's a signal: either you'r
 If your output contradicts an existing ADR, surface it explicitly rather than silently overriding:
 
 > _Contradicts ADR-0007 (event-sourced orders), but worth reopening because…_
+
+## Write the glossary in Spanish
+
+`GLOSSARY.md` is written entirely in Spanish, the language of the domain, including its structure: the terms section is `## Lenguaje` and discouraged synonyms go under `_Evitar_:` (never `_Avoid_:`). Keep that format when adding or editing terms.
