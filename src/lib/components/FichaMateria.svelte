@@ -10,7 +10,6 @@
   import { agrandado, ICONO } from "#lib/ui/icons.js";
   import { esEscritorio, siguienteFrame } from "#lib/ui/screen.js";
   import ui from "#lib/ui/state.svelte.js";
-  import Muela from "./Muela.svelte";
 
   const flow = useSvelteFlow();
 
@@ -119,12 +118,12 @@
           style:--color-slider="var(--color-bg-{estado})"
         >
           <div
-            class="absolute inset-x-[calc(var(--ancho-thumb)/2)] inset-y-[7px] pista"
+            class="absolute inset-x-[calc(var(--ancho-thumb)/2)] inset-y-[12px] pista"
             aria-hidden="true"
           >
             {#if estado !== "bloqueada"}
               <div
-                class="absolute inset-0 rounded-full bg-(--color-slider) [clip-path:inset(0_calc(100%-var(--progreso))_0_0_round_999px)] motion-safe:transition-colors motion-safe:duration-200"
+                class="absolute inset-0 rounded-full bg-(--color-slider) [clip-path:inset(0_calc(100%-var(--progreso))_0_0_round_999px)] motion-safe:transition-[clip-path,background-color] motion-safe:duration-200"
               ></div>
             {/if}
           </div>
@@ -145,14 +144,9 @@
             class="calificacion-input peer relative m-0 block h-8 w-full cursor-pointer bg-transparent p-0 outline-none aria-disabled:cursor-not-allowed"
           />
           <span
-            class="pointer-events-none absolute inset-x-3.5 inset-y-px rounded-[15px] border-2 border-(--color-slider) opacity-0 peer-focus-visible:opacity-100 motion-safe:transition-colors motion-safe:duration-200"
+            class="pointer-events-none absolute inset-x-4 inset-y-2 rounded-full border-2 border-(--color-slider) opacity-0 peer-focus-visible:opacity-100 motion-safe:transition-colors motion-safe:duration-200"
             aria-hidden="true"
           ></span>
-          <Muela
-            posicion={ubicacion(aPosicion(calificacion))}
-            relleno="var(--color-bg-{estado})"
-            contorno="var(--color-fg-{estado})"
-          />
         </div>
       {/key}
       <div class="relative h-4 text-xs text-texto-tenue" aria-hidden="true">

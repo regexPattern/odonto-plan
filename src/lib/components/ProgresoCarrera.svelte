@@ -5,7 +5,6 @@
   import { lanzarConfetti } from "#lib/ui/confetti.js";
   import { ICONO } from "#lib/ui/icons.js";
   import ui from "#lib/ui/state.svelte.js";
-  import Muela from "./Muela.svelte";
 
   const cargando = $derived(!progreso.cargado);
   const resumen = $derived(progreso.resumen);
@@ -74,14 +73,9 @@
       >
         <div class="absolute inset-x-0 inset-y-[7px] overflow-hidden pista" aria-hidden="true">
           <div
-            class="absolute inset-0 bg-bg-aprobada [clip-path:inset(0_calc(100%-(100%-24px)*var(--p)-6px)_0_0)]"
+            class="absolute inset-0 bg-bg-aprobada [clip-path:inset(0_calc((1-var(--p))*100%)_0_0_round_999px)] motion-safe:transition-[clip-path] motion-safe:duration-500 motion-safe:ease-[cubic-bezier(0.16,1,0.3,1)]"
           ></div>
         </div>
-        <Muela
-          posicion="calc(12px + (100% - 24px) * var(--p))"
-          relleno="var(--color-bg-aprobada)"
-          contorno="var(--color-fg-aprobada)"
-        />
       </div>
       <button
         type="button"
