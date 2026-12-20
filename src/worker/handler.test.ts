@@ -10,7 +10,7 @@ const env: Env = {
   SESSION_COOKIE_KEY: btoa(String.fromCharCode(...new Uint8Array(32).fill(7))),
 };
 
-const REFRESH_TOKEN = "refresh-de-ana";
+const REFRESH_TOKEN = "refresh-de-carlos";
 
 function idToken(claims: Record<string, unknown>) {
   // Como un JWT real: JSON en UTF-8 y base64url sin relleno.
@@ -30,9 +30,9 @@ class GoogleFalso {
   scopes = "openid email profile https://www.googleapis.com/auth/drive.appdata";
   cuenta = {
     sub: "google-sub-1",
-    name: "Ana Pérez",
-    email: "ana@example.com",
-    picture: "https://lh3.googleusercontent.com/ana",
+    name: "Carlos Castillo",
+    email: "carlos@example.com",
+    picture: "https://lh3.googleusercontent.com/carlos",
   };
 
   fetch = async (url: string, init?: RequestInit) => {
@@ -220,9 +220,9 @@ describe("crearHandler", () => {
       expiresIn: 3599,
       cuenta: {
         id: "google-sub-1",
-        nombre: "Ana Pérez",
-        email: "ana@example.com",
-        foto: "https://lh3.googleusercontent.com/ana",
+        nombre: "Carlos Castillo",
+        email: "carlos@example.com",
+        foto: "https://lh3.googleusercontent.com/carlos",
       },
     });
     const renovada = cookies(respuesta).get("drive_session")!;
@@ -249,9 +249,9 @@ describe("crearHandler", () => {
 
     expect((await respuesta.json()).cuenta).toEqual({
       id: "google-sub-1",
-      nombre: "Ana Pérez",
-      email: "ana@example.com",
-      foto: "https://lh3.googleusercontent.com/ana",
+      nombre: "Carlos Castillo",
+      email: "carlos@example.com",
+      foto: "https://lh3.googleusercontent.com/carlos",
     });
   });
 

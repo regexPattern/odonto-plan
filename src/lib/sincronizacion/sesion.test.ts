@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { crearFuenteDeTokens, type Cuenta } from "./sesion.js";
 
-const ANA: Cuenta = {
+const CARLOS: Cuenta = {
   id: "google-sub-1",
-  nombre: "Ana Pérez",
-  email: "ana@example.com",
-  foto: "https://lh3.googleusercontent.com/ana",
+  nombre: "Carlos Castillo",
+  email: "carlos@example.com",
+  foto: "https://lh3.googleusercontent.com/carlos",
 };
 
 /** El Worker falso: responde `/api/token` y `/api/logout` según su estado y cuenta las llamadas. */
@@ -28,7 +28,7 @@ class WorkerFalso {
     return Response.json({
       accessToken: `token-${this.emitidos}`,
       expiresIn: 3600,
-      cuenta: ANA,
+      cuenta: CARLOS,
     });
   };
 }
@@ -45,7 +45,7 @@ describe("crearFuenteDeTokens", () => {
     expect(await fuente.obtener()).toEqual({
       estado: "conectado",
       accessToken: "token-1",
-      cuenta: ANA,
+      cuenta: CARLOS,
     });
   });
 
@@ -65,7 +65,7 @@ describe("crearFuenteDeTokens", () => {
     expect(worker.emitidos).toBe(1);
   });
 
-  it("renovar pide un token nuevo aunque el anterior no haya vencido (Drive respondió 401)", async () => {
+  it("renovar pide un token nuevo aunque el anterior no haya vencido (Google Drive respondió 401)", async () => {
     const { fuente } = crear();
     await fuente.obtener();
     expect(await fuente.renovar()).toMatchObject({ accessToken: "token-2" });
