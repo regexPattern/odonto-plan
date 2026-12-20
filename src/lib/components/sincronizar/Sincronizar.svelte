@@ -17,6 +17,7 @@
   import { ICONO } from "#lib/ui/icons.js";
   import ui from "#lib/ui/state.svelte.js";
   import PanelPopover from "../toolbar/PanelPopover.svelte";
+  import AlturaAnimada from "./AlturaAnimada.svelte";
   import Enviar from "./Enviar.svelte";
   import GoogleDrive from "./GoogleDrive.svelte";
   import GoogleDriveLogo from "./GoogleDriveLogo.svelte";
@@ -25,7 +26,6 @@
   const drive = new ConexionDrive();
   const sincronizacion = new SincronizacionManual();
   let pestana = $state<"drive" | "manual">("drive");
-  let alto = $state<number>();
 
   const PESTANIAS_MANUAL: { valor: Seccion; nombre: string; icono: typeof FileUp }[] = [
     { valor: "enviar", nombre: "Enviar", icono: FileUp },
@@ -107,7 +107,9 @@
     </Tabs.List>
 
     <Tabs.Content value="drive" class="outline-none">
-      <GoogleDrive {drive} />
+      <AlturaAnimada>
+        <GoogleDrive {drive} />
+      </AlturaAnimada>
     </Tabs.Content>
 
     <Tabs.Content value="manual" class="outline-none">
@@ -134,20 +136,14 @@
             </Tabs.Trigger>
           {/each}
         </Tabs.List>
-        <!-- Con la pestaña Manual oculta, `alto` mide 0: no se fija la altura hasta volver a medirla. -->
-        <div
-          class="-m-1 overflow-hidden p-1 transition-[height] duration-200 ease-out motion-reduce:transition-none"
-          style:height={alto ? `${alto + 8}px` : undefined}
-        >
-          <div bind:clientHeight={alto}>
-            <Tabs.Content value="enviar" class="pt-4 outline-none">
-              <Enviar {sincronizacion} />
-            </Tabs.Content>
-            <Tabs.Content value="recibir" class="pt-4 outline-none">
-              <Recibir {sincronizacion} sincronizacionAutomaticaActiva={drive.activa} />
-            </Tabs.Content>
-          </div>
-        </div>
+        <AlturaAnimada>
+          <Tabs.Content value="enviar" class="pt-4 outline-none">
+            <Enviar {sincronizacion} />
+          </Tabs.Content>
+          <Tabs.Content value="recibir" class="pt-4 outline-none">
+            <Recibir {sincronizacion} sincronizacionAutomaticaActiva={drive.activa} />
+          </Tabs.Content>
+        </AlturaAnimada>
       </Tabs.Root>
 
       {#if sincronizacion.error}
