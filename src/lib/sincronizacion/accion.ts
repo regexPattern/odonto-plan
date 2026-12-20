@@ -39,7 +39,7 @@ export type AccionDeSincronizacion =
   | {
       tipo: "conflicto";
       materias: MateriaAprobada[];
-      registro: RegistroSincronizacion;
+      registro: RegistroSincronizacion & { enConflicto: string[] };
       primeraConexion: ResultadoPrimeraConexion | null;
     }
   | { tipo: "problema"; problema: ProblemaArchivo; registro: RegistroSincronizacion | null };

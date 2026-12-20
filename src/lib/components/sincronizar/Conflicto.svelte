@@ -15,6 +15,14 @@
     { lado: "dispositivo", titulo: "Este dispositivo" },
     { lado: "drive", titulo: "Google Drive" },
   ] as const;
+  function resolver() {
+    error = drive.resolverConflicto(elecciones);
+    if (!error) {
+      pagina = 0;
+      elecciones = {};
+    }
+  }
+
   const boton =
     "cursor-pointer border border-borde-fuerte px-3 py-2 text-sm font-medium hover:bg-hover disabled:cursor-default disabled:opacity-50";
 </script>
@@ -41,7 +49,7 @@
         </div>
         <div class="mt-3 grid grid-cols-2 gap-2">
           {#each opciones as { lado, titulo } (lado)}
-            {@const nota = actual[lado]}
+            {@const calificacion = actual[lado]}
             <button
               type="button"
               class="{boton} flex flex-col gap-1 text-left aria-pressed:border-link-fuerte aria-pressed:bg-seleccion"
@@ -50,7 +58,7 @@
             >
               {titulo}
               <span class="text-sm font-normal"
-                >{nota === null ? "Sin aprobar" : "Calificación " + nota}</span
+                >{calificacion === null ? "Sin aprobar" : "Calificación " + calificacion}</span
               >
             </button>
           {/each}
@@ -72,13 +80,14 @@
               type="button"
               class={boton}
               disabled={!elecciones[actual.codigo]}
-              onclick={() => (error = drive.resolverConflicto(elecciones))}>Listo</button
+              onclick={resolver}>Listo</button
             >
           {/if}
         </div>
       {:else}
         <Dialog.Description class="mt-3 text-sm" role="status"
-          >Se aplicaron tus elecciones en este dispositivo.</Dialog.Description
+          >Se aplicaron tus elecciones en este dispositivo. Si revertís, se recuperarán las opciones
+          que descartaste.</Dialog.Description
         >
         <div class="mt-5 flex justify-end gap-2">
           {#if drive.puedeRevertir}

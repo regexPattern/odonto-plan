@@ -901,3 +901,48 @@ it("revertir restaura las materias elegidas sin borrar cambios posteriores y dur
   expect(drive.materias).toEqual(expect.arrayContaining(aprobadas([0, 9], [1, 8])));
   expect(celular.eventos.at(-1)).toEqual({ tipo: "conflicto-revertido" });
 });
+
+it("al volver a la pestaña reconoce la resolución de otra pestaña y reanuda las subidas", async () => {
+  const drive = new DriveFalso();
+  drive.plantarMaterias(aprobadas([0, 7]));
+  const primera = crearDispositivo(drive, { materias: aprobadas([0, 9]) });
+  await primera.abrir();
+  const segunda = crearDispositivo(drive, { local: primera.local });
+  await segunda.abrir();
+  primera.motor.resolverConflicto({ [CBC[0].codigo]: "drive" });
+  await primera.motor.esperar();
+  await segunda.volver();
+  expect(segunda.estado.tipo).toBe("sincronizado");
+  segunda.aprobar(1, 8);
+  await segunda.ocultar();
+  expect(drive.materias).toEqual(aprobadas([0, 7], [1, 8]));
+});
+
+it("Revertir recupera lo descartado de Google Drive y respeta una edición posterior", async () => {
+  const drive = new DriveFalso();
+  drive.plantarMaterias(aprobadas([0, 7], [1, 6]));
+  const celular = crearDispositivo(drive, { materias: aprobadas([0, 9], [1, 8]) });
+  await celular.abrir();
+  celular.motor.resolverConflicto({ [CBC[0].codigo]: "dispositivo", [CBC[1].codigo]: "drive" });
+  await celular.motor.esperar();
+  celular.aprobar(1, 10);
+  expect(celular.motor.revertirConflicto()).toBeNull();
+  await celular.motor.esperar();
+  expect(drive.materias).toEqual(expect.arrayContaining(aprobadas([0, 7], [1, 10])));
+});
+
+it("deja de pedir una elección si se igualan las calificaciones durante la pausa", async () => {
+  const drive = new DriveFalso();
+  drive.plantarMaterias(aprobadas([0, 7], [1, 6]));
+  const celular = crearDispositivo(drive, { materias: aprobadas([0, 9], [1, 8]) });
+  await celular.abrir();
+  celular.aprobar(0, 7);
+  expect(celular.estado).toEqual({
+    tipo: "conflicto",
+    conflictos: [{ codigo: CBC[1].codigo, dispositivo: 8, drive: 6 }],
+  });
+  celular.aprobar(1, 6);
+  await celular.esperar(DEBOUNCE_SUBIDA_MS);
+  expect(celular.estado.tipo).toBe("sincronizado");
+  expect(drive.escrituras).toBe(0);
+});

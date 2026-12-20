@@ -2,7 +2,7 @@ import type { MateriaAprobada } from "#lib/plan/calificacion.js";
 import type { OpcionesReemplazo, Suscriptor } from "#lib/progreso/store.js";
 import { decidirAccion, type ResultadoPrimeraConexion } from "./accion.js";
 import { escribirArchivo } from "./archivo.js";
-import { clonarMaterias, mismoProgreso } from "./combinar.js";
+import { aMapa, clonarMaterias, mismoProgreso } from "./combinar.js";
 import { type EstadoSincronizacion, estaPausada, type Instantanea } from "./estado.js";
 import type { AlmacenamientoSincronizacion, RegistroSincronizacion } from "./registro.js";
 import type { Cuenta, FuenteDeTokens } from "./sesion.js";
@@ -33,6 +33,8 @@ export type Reloj = {
   programar(fn: () => void, ms: number): () => void;
 };
 
+type CalificacionesPorMateria = Map<string, number | null>;
+type Resolucion = Map<string, { elegida: number | null; descartada: number | null }>;
 export type Elecciones = Partial<Record<string, "drive" | "dispositivo">>;
 
 export type EventoMotor =
@@ -65,12 +67,12 @@ export function crearMotorDeSincronizacion({
   const suscriptores = new Set<(instantanea: Instantanea) => void>();
   let cola: Promise<void> = Promise.resolve();
   let cancelarSubida: (() => void) | null = null;
-  let anteriores: Map<string, number | null> | null = null;
+  let ultimaResolucion: Resolucion | null = null;
   let contadorDeCambios = 0;
 
   function publicar(cambios: Partial<Instantanea>) {
     if (cambios.cuenta !== undefined && cambios.cuenta?.id !== instantanea.cuenta?.id)
-      anteriores = null;
+      ultimaResolucion = null;
     instantanea = { ...instantanea, ...cambios };
     for (const suscriptor of suscriptores) suscriptor(instantanea);
   }
@@ -184,12 +186,26 @@ export function crearMotorDeSincronizacion({
   }
 
   function mostrarConflicto(registro: RegistroSincronizacion) {
-    const conflictos = registro.enConflicto?.map((codigo) => ({
-      codigo,
-      dispositivo: progreso.aprobadas.find((m) => m.codigo === codigo)?.calificacion ?? null,
-      drive: registro.base.find((m) => m.codigo === codigo)?.calificacion ?? null,
-    }));
-    if (!conflictos?.length) return false;
+    if (!registro.enConflicto?.length) return false;
+    const dispositivo = aMapa(progreso.aprobadas);
+    const drive = aMapa(registro.base);
+    const conflictos = registro.enConflicto
+      .map((codigo) => ({
+        codigo,
+        dispositivo: dispositivo.get(codigo) ?? null,
+        drive: drive.get(codigo) ?? null,
+      }))
+      .filter((c) => c.drive !== c.dispositivo);
+    if (conflictos.length !== registro.enConflicto.length) {
+      guardarRegistro({
+        ...registro,
+        enConflicto: conflictos.length ? conflictos.map((c) => c.codigo) : undefined,
+      });
+      if (!conflictos.length) {
+        publicar({ cuenta: registro.cuenta, estado: { tipo: "sincronizando" } });
+        return false;
+      }
+    }
     publicar({ cuenta: registro.cuenta, estado: { tipo: "conflicto", conflictos } });
     return true;
   }
@@ -241,7 +257,7 @@ export function crearMotorDeSincronizacion({
         guardarRegistro(accion.registro);
         mostrarConflicto(accion.registro);
         avisarConexion(accion.primeraConexion);
-        alEvento?.({ tipo: "conflicto", materias: accion.registro.enConflicto!.length });
+        alEvento?.({ tipo: "conflicto", materias: accion.registro.enConflicto.length });
         return;
       case "problema":
         if (accion.registro !== null) guardarRegistro(accion.registro);
@@ -269,6 +285,7 @@ export function crearMotorDeSincronizacion({
   function enPausa(registro = leerRegistro()): boolean {
     const tipo = instantanea.estado.tipo;
     if (tipo === "no-conectado") return registro === null;
+    if (tipo === "conflicto") return !!registro && mostrarConflicto(registro);
     return estaPausada(tipo);
   }
 
@@ -289,11 +306,12 @@ export function crearMotorDeSincronizacion({
     const registro = leerRegistro();
     const tipo = instantanea.estado.tipo;
     if (registro !== null) {
-      guardarRegistro({ ...registro, cambiosPendientes: true, modificado: ahoraIso() });
+      registro.cambiosPendientes = true;
+      registro.modificado = ahoraIso();
+      guardarRegistro(registro);
     } else if (tipo === "no-conectado" || tipo === "iniciando") {
       return;
     }
-    if (tipo === "conflicto" && registro) mostrarConflicto(registro);
     if (tipo === "iniciando" || enPausa(registro)) return;
     cancelarSubidaProgramada();
     cancelarSubida = reloj.programar(() => {
@@ -302,35 +320,51 @@ export function crearMotorDeSincronizacion({
     }, DEBOUNCE_SUBIDA_MS);
   });
 
-  function aplicarElecciones(cambios: Map<string, number | null>) {
+  function aplicarElecciones(
+    registro: RegistroSincronizacion,
+    cambios: CalificacionesPorMateria,
+    paraRevertir: Resolucion | null,
+  ) {
     const materias = progreso.aprobadas.filter((m) => !cambios.has(m.codigo));
     for (const [codigo, calificacion] of cambios) {
       if (calificacion !== null) materias.push({ codigo, calificacion });
     }
-    return progreso.reemplazar(materias, { notificar: false });
+    const error = progreso.reemplazar(materias, { notificar: false });
+    if (error) return error;
+    ultimaResolucion = paraRevertir;
+    guardarRegistro({
+      ...registro,
+      enConflicto: undefined,
+      cambiosPendientes: true,
+      modificado: ahoraIso(),
+    });
+    cancelarSubidaProgramada();
+    publicarEstado({ tipo: "sincronizando" });
+    void sincronizarSiCorresponde();
+    return null;
   }
 
   return {
-    puedeRevertir: () => anteriores !== null,
+    puedeRevertir: () => ultimaResolucion !== null,
 
     revertirConflicto(): string | null {
       const registro = leerRegistro();
       if (
-        !anteriores ||
+        !ultimaResolucion ||
         !registro ||
         registro.enConflicto ||
         registro.cuenta?.id !== instantanea.cuenta?.id
       )
         return "No se pudo revertir el cambio.";
-      const error = aplicarElecciones(anteriores);
-      if (error) return error;
-      anteriores = null;
-      guardarRegistro({ ...registro, cambiosPendientes: true, modificado: ahoraIso() });
-      cancelarSubidaProgramada();
-      publicarEstado({ tipo: "sincronizando" });
-      alEvento?.({ tipo: "conflicto-revertido" });
-      void sincronizarSiCorresponde();
-      return null;
+      const actuales = aMapa(progreso.aprobadas);
+      const cambios: CalificacionesPorMateria = new Map();
+      for (const [codigo, { elegida, descartada }] of ultimaResolucion) {
+        if ((actuales.get(codigo) ?? null) === elegida) cambios.set(codigo, descartada);
+      }
+      if (!cambios.size) return "Las materias cambiaron después de resolver el conflicto.";
+      const error = aplicarElecciones(registro, cambios, null);
+      if (!error) alEvento?.({ tipo: "conflicto-revertido" });
+      return error;
     },
 
     resolverConflicto(elecciones: Elecciones): string | null {
@@ -342,32 +376,24 @@ export function crearMotorDeSincronizacion({
         registro.cuenta?.id !== cuenta?.id
       )
         return "El conflicto cambió. Recargá la página.";
-      const deDrive = new Map<string, number | null>();
-      for (const { codigo, drive } of estado.conflictos) {
+      const deDrive: CalificacionesPorMateria = new Map();
+      const resolucion: Resolucion = new Map();
+      for (const { codigo, drive, dispositivo } of estado.conflictos) {
         if (!elecciones[codigo]) return "Elegí qué conservar para cada materia.";
-        if (elecciones[codigo] === "drive") deDrive.set(codigo, drive);
+        if (elecciones[codigo] === "drive") {
+          deDrive.set(codigo, drive);
+          resolucion.set(codigo, { elegida: drive, descartada: dispositivo });
+        } else {
+          resolucion.set(codigo, { elegida: dispositivo, descartada: drive });
+        }
       }
-      const previas = new Map(
-        estado.conflictos
-          .filter((c) => deDrive.has(c.codigo))
-          .map((c) => [c.codigo, c.dispositivo]),
-      );
-      const error = aplicarElecciones(deDrive);
+      const error = aplicarElecciones(registro, deDrive, resolucion);
       if (error) return error;
-      anteriores = previas;
-      guardarRegistro({
-        ...registro,
-        enConflicto: undefined,
-        cambiosPendientes: true,
-        modificado: ahoraIso(),
-      });
-      publicarEstado({ tipo: "sincronizando" });
       alEvento?.({
         tipo: "conflicto-resuelto",
         dispositivo: estado.conflictos.length - deDrive.size,
         drive: deDrive.size,
       });
-      void sincronizarSiCorresponde();
       return null;
     },
 

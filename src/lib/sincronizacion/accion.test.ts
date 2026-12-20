@@ -226,12 +226,13 @@ describe("decidirAccion", () => {
         accion: {
           tipo: "conflicto",
           materias: [m(A, 9)],
-          registro: sincronizado([m(A, 8)], {
+          registro: {
+            ...sincronizado([m(A, 8)]),
             version: "110",
             cambiosPendientes: true,
             enConflicto: [A],
             modificado: MODIFICADO_DISPOSITIVO,
-          }),
+          },
           primeraConexion: null,
         },
       },
@@ -296,12 +297,13 @@ describe("decidirAccion", () => {
         accion: {
           tipo: "conflicto",
           materias: [m(A, 8)],
-          registro: sincronizado([m(A, 9)], {
+          registro: {
+            ...sincronizado([m(A, 9)]),
             version: "110",
             cambiosPendientes: true,
             enConflicto: [A],
             modificado: null,
-          }),
+          },
           primeraConexion: "conflicto",
         },
       },
@@ -362,12 +364,13 @@ describe("decidirAccion", () => {
         accion: {
           tipo: "conflicto",
           materias: [m(A, 8)],
-          registro: sincronizado([m(A, 9)], {
+          registro: {
+            ...sincronizado([m(A, 9)]),
             version: "110",
             cambiosPendientes: true,
             enConflicto: [A],
             modificado: MODIFICADO_DISPOSITIVO,
-          }),
+          },
           primeraConexion: null,
         },
       },

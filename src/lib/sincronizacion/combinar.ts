@@ -11,7 +11,7 @@ export type ResultadoCombinacion = {
   conflictos: ConflictoMateria[];
 };
 
-const aMapa = (materias: readonly MateriaAprobada[]) =>
+export const aMapa = (materias: readonly MateriaAprobada[]) =>
   new Map(materias.map(({ codigo, calificacion }) => [codigo, calificacion]));
 
 export const clonarMaterias = (materias: readonly MateriaAprobada[]): MateriaAprobada[] =>
