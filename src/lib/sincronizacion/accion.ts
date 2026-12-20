@@ -3,7 +3,6 @@ import { type ProblemaArchivo, leerArchivo } from "./archivo.js";
 import {
   clonarMaterias,
   combinarProgresos,
-  type ConflictoMateria,
   contarMateriasDistintas,
   mismoProgreso,
 } from "./combinar.js";
@@ -39,8 +38,8 @@ export type AccionDeSincronizacion =
     }
   | {
       tipo: "conflicto";
-      conflictos: ConflictoMateria[];
-      registro: RegistroSincronizacion | null;
+      materias: MateriaAprobada[];
+      registro: RegistroSincronizacion;
       primeraConexion: ResultadoPrimeraConexion | null;
     }
   | { tipo: "problema"; problema: ProblemaArchivo; registro: RegistroSincronizacion | null };
@@ -116,8 +115,19 @@ export function decidirAccion({
   if (conflictos.length > 0) {
     return {
       tipo: "conflicto",
-      conflictos,
-      registro: primeraVezConEstaCuenta ? registroSinBase(cuenta, null) : null,
+      materias: [
+        ...materias,
+        ...dispositivo.filter((m) => conflictos.some((c) => c.codigo === m.codigo)),
+      ],
+      // La versión comparada será la base al resolver, por si Drive vuelve a cambiar.
+      registro: {
+        cuenta,
+        version: enGoogleDrive.version,
+        base: archivo.materias,
+        enConflicto: conflictos.map((c) => c.codigo),
+        cambiosPendientes: true,
+        modificado: modificadoLocal,
+      },
       primeraConexion: primeraConexion("conflicto"),
     };
   }

@@ -33,8 +33,13 @@ export type Reloj = {
   programar(fn: () => void, ms: number): () => void;
 };
 
+export type Elecciones = Partial<Record<string, "drive" | "dispositivo">>;
+
 export type EventoMotor =
+  | { tipo: "conflicto-revertido" }
+  | { tipo: "conflicto-resuelto"; dispositivo: number; drive: number }
   | { tipo: "conectado"; resultado: ResultadoPrimeraConexion }
+  | { tipo: "conflicto"; materias: number }
   | { tipo: "combinado"; materias: number };
 
 type Dependencias = {
@@ -60,9 +65,12 @@ export function crearMotorDeSincronizacion({
   const suscriptores = new Set<(instantanea: Instantanea) => void>();
   let cola: Promise<void> = Promise.resolve();
   let cancelarSubida: (() => void) | null = null;
+  let anteriores: Map<string, number | null> | null = null;
   let contadorDeCambios = 0;
 
   function publicar(cambios: Partial<Instantanea>) {
+    if (cambios.cuenta !== undefined && cambios.cuenta?.id !== instantanea.cuenta?.id)
+      anteriores = null;
     instantanea = { ...instantanea, ...cambios };
     for (const suscriptor of suscriptores) suscriptor(instantanea);
   }
@@ -175,6 +183,17 @@ export function crearMotorDeSincronizacion({
     return true;
   }
 
+  function mostrarConflicto(registro: RegistroSincronizacion) {
+    const conflictos = registro.enConflicto?.map((codigo) => ({
+      codigo,
+      dispositivo: progreso.aprobadas.find((m) => m.codigo === codigo)?.calificacion ?? null,
+      drive: registro.base.find((m) => m.codigo === codigo)?.calificacion ?? null,
+    }));
+    if (!conflictos?.length) return false;
+    publicar({ cuenta: registro.cuenta, estado: { tipo: "conflicto", conflictos } });
+    return true;
+  }
+
   async function sincronizarCon(sesion: Sesion): Promise<void> {
     const { accessToken, cuenta } = sesion;
     publicar({ estado: { tipo: "sincronizando" }, cuenta });
@@ -217,9 +236,12 @@ export function crearMotorDeSincronizacion({
         alEvento?.({ tipo: "combinado", materias: accion.distintas });
         return;
       case "conflicto":
-        if (accion.registro !== null) guardarRegistro(accion.registro);
-        publicarEstado({ tipo: "conflicto", conflictos: accion.conflictos });
+        if (!mismoProgreso(progreso.aprobadas, accion.materias) && !aplicar(accion.materias))
+          return;
+        guardarRegistro(accion.registro);
+        mostrarConflicto(accion.registro);
         avisarConexion(accion.primeraConexion);
+        alEvento?.({ tipo: "conflicto", materias: accion.registro.enConflicto!.length });
         return;
       case "problema":
         if (accion.registro !== null) guardarRegistro(accion.registro);
@@ -229,7 +251,9 @@ export function crearMotorDeSincronizacion({
   }
 
   async function sincronizar(): Promise<void> {
-    const registroBorrado = instantanea.estado.tipo !== "iniciando" && leerRegistro() === null;
+    const registro = leerRegistro();
+    if (registro && mostrarConflicto(registro)) return;
+    const registroBorrado = instantanea.estado.tipo !== "iniciando" && registro === null;
     let sesion = await obtenerSesion(registroBorrado);
     if (sesion === null) return;
     try {
@@ -269,6 +293,7 @@ export function crearMotorDeSincronizacion({
     } else if (tipo === "no-conectado" || tipo === "iniciando") {
       return;
     }
+    if (tipo === "conflicto" && registro) mostrarConflicto(registro);
     if (tipo === "iniciando" || enPausa(registro)) return;
     cancelarSubidaProgramada();
     cancelarSubida = reloj.programar(() => {
@@ -277,7 +302,75 @@ export function crearMotorDeSincronizacion({
     }, DEBOUNCE_SUBIDA_MS);
   });
 
+  function aplicarElecciones(cambios: Map<string, number | null>) {
+    const materias = progreso.aprobadas.filter((m) => !cambios.has(m.codigo));
+    for (const [codigo, calificacion] of cambios) {
+      if (calificacion !== null) materias.push({ codigo, calificacion });
+    }
+    return progreso.reemplazar(materias, { notificar: false });
+  }
+
   return {
+    puedeRevertir: () => anteriores !== null,
+
+    revertirConflicto(): string | null {
+      const registro = leerRegistro();
+      if (
+        !anteriores ||
+        !registro ||
+        registro.enConflicto ||
+        registro.cuenta?.id !== instantanea.cuenta?.id
+      )
+        return "No se pudo revertir el cambio.";
+      const error = aplicarElecciones(anteriores);
+      if (error) return error;
+      anteriores = null;
+      guardarRegistro({ ...registro, cambiosPendientes: true, modificado: ahoraIso() });
+      cancelarSubidaProgramada();
+      publicarEstado({ tipo: "sincronizando" });
+      alEvento?.({ tipo: "conflicto-revertido" });
+      void sincronizarSiCorresponde();
+      return null;
+    },
+
+    resolverConflicto(elecciones: Elecciones): string | null {
+      const { estado, cuenta } = instantanea;
+      const registro = leerRegistro();
+      if (
+        estado.tipo !== "conflicto" ||
+        !registro?.enConflicto ||
+        registro.cuenta?.id !== cuenta?.id
+      )
+        return "El conflicto cambió. Recargá la página.";
+      const deDrive = new Map<string, number | null>();
+      for (const { codigo, drive } of estado.conflictos) {
+        if (!elecciones[codigo]) return "Elegí qué conservar para cada materia.";
+        if (elecciones[codigo] === "drive") deDrive.set(codigo, drive);
+      }
+      const previas = new Map(
+        estado.conflictos
+          .filter((c) => deDrive.has(c.codigo))
+          .map((c) => [c.codigo, c.dispositivo]),
+      );
+      const error = aplicarElecciones(deDrive);
+      if (error) return error;
+      anteriores = previas;
+      guardarRegistro({
+        ...registro,
+        enConflicto: undefined,
+        cambiosPendientes: true,
+        modificado: ahoraIso(),
+      });
+      publicarEstado({ tipo: "sincronizando" });
+      alEvento?.({
+        tipo: "conflicto-resuelto",
+        dispositivo: estado.conflictos.length - deDrive.size,
+        drive: deDrive.size,
+      });
+      void sincronizarSiCorresponde();
+      return null;
+    },
+
     actual: (): Instantanea => instantanea,
 
     suscribir(suscriptor: (instantanea: Instantanea) => void): () => void {

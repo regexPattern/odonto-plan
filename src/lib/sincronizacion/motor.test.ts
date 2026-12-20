@@ -350,7 +350,7 @@ describe("primera conexión", () => {
     ]);
   });
 
-  it("ante un conflicto en la primera conexión no escribe en ningún lado y no repite el evento al recargar", async () => {
+  it("en la primera conexión aplica lo combinado y recuerda el conflicto al recargar", async () => {
     const drive = new DriveFalso();
     drive.plantarMaterias(aprobadas([0, 7], [1, 8]));
     const celular = crearDispositivo(drive, { materias: aprobadas([0, 9], [2, 10]) });
@@ -359,15 +359,21 @@ describe("primera conexión", () => {
 
     expect(drive.escrituras).toBe(0);
     expect(drive.materias).toEqual(aprobadas([0, 7], [1, 8]));
-    expect(celular.materias).toEqual(aprobadas([0, 9], [2, 10]));
+    expect(celular.materias).toEqual(expect.arrayContaining(aprobadas([0, 9], [2, 10], [1, 8])));
     expect(celular.estado).toEqual({
       tipo: "conflicto",
       conflictos: [{ codigo: CBC[0].codigo, dispositivo: 9, drive: 7 }],
     });
-    expect(celular.eventos).toEqual([{ tipo: "conectado", resultado: "conflicto" }]);
+    expect(celular.eventos).toEqual([
+      { tipo: "conectado", resultado: "conflicto" },
+      { tipo: "conflicto", materias: 1 },
+    ]);
 
-    await celular.abrir();
-    expect(celular.eventos).toEqual([{ tipo: "conectado", resultado: "conflicto" }]);
+    const recarga = crearDispositivo(drive, { local: celular.local });
+    recarga.cortarLaRed();
+    await recarga.abrir();
+    expect(recarga.estado).toEqual(celular.estado);
+    expect(recarga.eventos).toEqual([]);
   });
 
   it("al conectar otra cuenta de Google combina contra una base vacía sin usar la base anterior", async () => {
@@ -850,4 +856,48 @@ describe("estudiante que nunca conectó Google Drive y desconexión", () => {
     expect(compu.materias).toEqual(aprobadas([0, 7], [1, 9]));
     expect(drive.materias).toEqual(aprobadas([0, 7]));
   });
+});
+
+it("pausa todo intercambio y aplica juntas las elecciones con los cambios de la pausa", async () => {
+  const { drive, compu, celular } = await dosDispositivosSincronizados(aprobadas([0, 7], [1, 7]));
+  compu.quitarAprobacion(0);
+  compu.aprobar(1, 9);
+  await compu.ocultar();
+  celular.aprobar(0, 8);
+  celular.aprobar(1, 10);
+  await celular.volver();
+  const pedidos = celular.pedidosAGoogleDrive;
+  celular.aprobar(2, 6);
+  await celular.volver();
+  await celular.recuperarLaConexion();
+  await celular.ocultar();
+  expect(celular.pedidosAGoogleDrive).toBe(pedidos);
+  expect(celular.motor.resolverConflicto({ [CBC[0].codigo]: "drive" })).toBeTruthy();
+  expect(celular.materias).toEqual(aprobadas([0, 8], [1, 10], [2, 6]));
+  expect(
+    celular.motor.resolverConflicto({ [CBC[0].codigo]: "drive", [CBC[1].codigo]: "dispositivo" }),
+  ).toBeNull();
+  await celular.motor.esperar();
+  await compu.volver();
+  expect(celular.materias).toEqual(aprobadas([1, 10], [2, 6]));
+  expect(drive.materias).toEqual(celular.materias);
+  expect(compu.materias).toEqual(celular.materias);
+  expect(celular.eventos.at(-1)).toEqual({ tipo: "conflicto-resuelto", dispositivo: 1, drive: 1 });
+});
+
+it("revertir restaura las materias elegidas sin borrar cambios posteriores y dura una visita", async () => {
+  const drive = new DriveFalso();
+  drive.plantarMaterias(aprobadas([0, 7]));
+  const celular = crearDispositivo(drive, { materias: aprobadas([0, 9]) });
+  await celular.abrir();
+  celular.motor.resolverConflicto({ [CBC[0].codigo]: "drive" });
+  await celular.motor.esperar();
+  expect(celular.materias).toEqual(aprobadas([0, 7]));
+  expect(crearDispositivo(drive, { local: celular.local }).motor.puedeRevertir()).toBe(false);
+  celular.aprobar(1, 8);
+  expect(celular.motor.revertirConflicto()).toBeNull();
+  await celular.motor.esperar();
+  expect(celular.motor.puedeRevertir()).toBe(false);
+  expect(drive.materias).toEqual(expect.arrayContaining(aprobadas([0, 9], [1, 8])));
+  expect(celular.eventos.at(-1)).toEqual({ tipo: "conflicto-revertido" });
 });

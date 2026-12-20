@@ -9,7 +9,7 @@ import {
   type IndicadorDeEstado,
   indicadorDeEstado,
 } from "./estado.js";
-import { crearMotorDeSincronizacion, type Motor } from "./motor.js";
+import { crearMotorDeSincronizacion, type Motor, type Elecciones } from "./motor.js";
 import { normalizarRegistro } from "./registro.js";
 import { type AvisoDrive, type Cuenta, fuenteDeTokens, leerAvisoDrive } from "./sesion.js";
 
@@ -17,6 +17,7 @@ const leerRegistroLocal = () => normalizarRegistro(leerJson(CLAVES.sincronizacio
 
 export class ConexionDrive {
   #instantanea = $state.raw<Instantanea>({ estado: { tipo: "iniciando" }, cuenta: null });
+  puedeRevertir = $state(false);
   desconectando = $state(false);
   error = $state<string | null>(null);
   aviso = $state<AvisoDrive | null>(null);
@@ -48,14 +49,23 @@ export class ConexionDrive {
       alEvento: (evento) => {
         if (evento.tipo === "conectado") {
           registrarEvento({ nombre: "drive-conectado", resultado: evento.resultado });
+        } else if (evento.tipo === "conflicto-resuelto") {
+          registrarEvento({
+            nombre: "drive-conflicto-resuelto",
+            dispositivo: evento.dispositivo,
+            drive: evento.drive,
+          });
+        } else if (evento.tipo === "conflicto-revertido") {
+          registrarEvento({ nombre: "drive-conflicto-revertido" });
         } else {
-          registrarEvento({ nombre: "drive-combinado", materias: evento.materias });
+          registrarEvento({ nombre: `drive-${evento.tipo}`, materias: evento.materias });
         }
       },
     });
 
     this.#desuscribirMotor = this.#motor.suscribir((instantanea) => {
       this.#instantanea = instantanea;
+      this.puedeRevertir = this.#motor.puedeRevertir();
       const tipo = instantanea.estado.tipo;
       if (tipo === "iniciando") return;
       const activo = estaActiva(tipo);
@@ -115,6 +125,14 @@ export class ConexionDrive {
   limpiarMensajes() {
     this.aviso = null;
     this.error = null;
+  }
+
+  resolverConflicto(elecciones: Elecciones) {
+    return this.#motor.resolverConflicto(elecciones);
+  }
+
+  revertirConflicto() {
+    return this.#motor.revertirConflicto();
   }
 
   async desconectar() {

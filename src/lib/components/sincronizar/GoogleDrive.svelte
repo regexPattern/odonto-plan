@@ -14,9 +14,10 @@
 
   type Props = {
     drive: ConexionDrive;
+    abrirConflicto: () => void;
   };
 
-  let { drive }: Props = $props();
+  let { drive, abrirConflicto }: Props = $props();
 
   const AVISOS: Record<AvisoDrive, { texto: string; alerta: boolean }> = {
     error: { texto: "No se pudo conectar con Google Drive. Probá de nuevo.", alerta: true },
@@ -110,6 +111,11 @@
         rol="alert"
         texto="Hay un conflicto de sincronización. {materias} de forma distinta en este dispositivo y en Google Drive. La sincronización quedó pausada para no perder ningún cambio."
       />
+      <button
+        type="button"
+        class="{boton} border-borde-fuerte hover:bg-hover"
+        onclick={abrirConflicto}>Resolver conflicto</button
+      >
     {:else if drive.estado.tipo === "sin-conexion"}
       <p role="status" class="mt-3 flex gap-1.5 text-sm text-texto-suave">
         <CloudOff {...ICONO.texto} aria-hidden="true" class="mt-0.5 shrink-0" />
@@ -130,6 +136,14 @@
         rol="alert"
         texto="No se pudo leer el archivo de progreso en Google Drive. La sincronización quedó pausada para no pisarlo."
       />
+    {/if}
+
+    {#if drive.puedeRevertir && drive.estado.tipo !== "conflicto"}
+      <button
+        type="button"
+        class="{boton} border-borde-fuerte hover:bg-hover"
+        onclick={() => (drive.error = drive.revertirConflicto())}>Revertir</button
+      >
     {/if}
 
     <button
