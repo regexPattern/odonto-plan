@@ -123,7 +123,7 @@
           >
             {#if estado !== "bloqueada"}
               <div
-                class="absolute inset-0 rounded-full bg-(--color-slider) [clip-path:inset(0_calc(100%-var(--progreso))_0_0_round_999px)] motion-safe:transition-[clip-path,background-color] motion-safe:duration-200"
+                class="absolute inset-0 rounded-full bg-(--color-slider) [clip-path:inset(0_calc(100%-var(--progreso))_0_0_round_999px)] motion-safe:transition-[background-color] motion-safe:duration-200"
               ></div>
             {/if}
           </div>
@@ -144,7 +144,7 @@
             class="calificacion-input peer relative m-0 block h-8 w-full cursor-pointer bg-transparent p-0 outline-none aria-disabled:cursor-not-allowed"
           />
           <span
-            class="pointer-events-none absolute top-1/2 size-5 -translate-1/2 rounded-full border-2 border-white bg-(--color-slider) shadow-[0_1px_3px_rgb(0_0_0/0.35)] outline-2 outline-offset-2 outline-transparent peer-hover:scale-110 peer-focus-visible:outline-(--color-slider) peer-active:scale-110 peer-aria-disabled:scale-100 motion-safe:transition-[left,scale,background-color,outline-color] motion-safe:duration-200"
+            class="pointer-events-none absolute top-1/2 size-5 -translate-1/2 rounded-full border-2 border-white bg-(--color-slider) shadow-[0_1px_3px_rgb(0_0_0/0.35)] outline-2 outline-offset-2 outline-transparent peer-hover:scale-110 peer-focus-visible:outline-(--color-slider) peer-active:scale-110 peer-aria-disabled:scale-100 motion-safe:transition-[scale,background-color,outline-color] motion-safe:duration-200"
             style:left={ubicacion(aPosicion(calificacion))}
             aria-hidden="true"
           ></span>
