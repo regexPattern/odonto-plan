@@ -9,6 +9,7 @@ import {
   type IndicadorDeEstado,
   indicadorDeEstado,
 } from "./estado.js";
+import { crearFotoDeCuenta, type FotoDeCuenta } from "./foto.js";
 import { crearMotorDeSincronizacion, type Motor, type Elecciones } from "./motor.js";
 import { normalizarRegistro } from "./registro.js";
 import { type AvisoDrive, type Cuenta, fuenteDeTokens, leerAvisoDrive } from "./sesion.js";
@@ -22,10 +23,26 @@ export class ConexionDrive {
   error = $state<string | null>(null);
   aviso = $state<AvisoDrive | null>(null);
   #driveRegistrado: boolean | null = null;
+  #versionFoto = $state(0);
+  #foto: FotoDeCuenta;
   #motor: Motor;
   #desuscribirMotor: () => void;
 
   constructor() {
+    this.#foto = crearFotoDeCuenta({
+      fetch: (url, init) => fetch(url, init),
+      almacenamiento: {
+        leer: () => leerJson(CLAVES.fotoCuenta),
+        guardar: (foto) => {
+          guardarJson(CLAVES.fotoCuenta, foto);
+        },
+        borrar: () => {
+          borrar(CLAVES.fotoCuenta);
+        },
+      },
+      alCambiar: () => this.#versionFoto++,
+    });
+
     this.#motor = crearMotorDeSincronizacion({
       remoto: crearRemotoDrive({ fetch: (url, init) => fetch(url, init) }),
       progreso,
@@ -71,6 +88,9 @@ export class ConexionDrive {
         this.error = null;
       }
       const tipo = instantanea.estado.tipo;
+      if (tipo === "no-conectado") this.#foto.olvidar();
+      else if (tipo !== "sin-conexion")
+        void this.#foto.actualizar(instantanea.cuenta?.foto ?? null);
       if (tipo === "iniciando") return;
       const activo = estaActiva(tipo);
       if (this.#driveRegistrado !== activo) {
@@ -86,6 +106,11 @@ export class ConexionDrive {
 
   get cuenta(): Cuenta | null {
     return this.#instantanea.cuenta;
+  }
+
+  get foto(): string | null {
+    void this.#versionFoto;
+    return this.#foto.mostrar(this.cuenta?.foto ?? null);
   }
 
   get activa(): boolean {

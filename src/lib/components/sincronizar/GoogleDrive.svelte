@@ -88,7 +88,8 @@
     {@render conectar("Reconectar")}
   {:else}
     {#if drive.cuenta}
-      {@const { nombre, email, foto } = drive.cuenta}
+      {@const { nombre, email } = drive.cuenta}
+      {@const foto = drive.foto}
       <div class="flex items-center gap-3 border border-borde p-3">
         {#if foto && foto !== fotoRota}
           <img

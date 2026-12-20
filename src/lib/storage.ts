@@ -1,6 +1,7 @@
 export const CLAVES = {
   materiasAprobadas: "odonto-plan:materias-aprobadas:v1",
   sincronizacion: "odonto-plan:sincronizacion:v1",
+  fotoCuenta: "odonto-plan:foto-cuenta:v1",
   paleta: "odonto-plan:paleta:v1",
   vista: "odonto-plan:viewport:v1",
   introVista: "odonto-plan:intro-vista:v1",
