@@ -1,11 +1,12 @@
 <script lang="ts">
+  import CheckCircle from "@withicons/svelte/kawaii/icons/check-circle";
+  import Download from "@withicons/svelte/kawaii/icons/download";
   import Hash from "@withicons/svelte/kawaii/icons/hash";
   import History from "@withicons/svelte/kawaii/icons/history";
-  import ThumbsUp from "@withicons/svelte/kawaii/icons/thumbs-up";
   import type { SincronizacionManual } from "#lib/sincronizacion/manual.svelte.js";
   import { ICONO } from "#lib/ui/icons.js";
   import Aviso from "../Aviso.svelte";
-  import { CLASE_CAMPO, CLASE_ENLACE } from "./styles.js";
+  import { CLASE_BOTON_PRINCIPAL, CLASE_CAMPO, CLASE_ENLACE } from "./styles.js";
 
   type Props = {
     sincronizacion: SincronizacionManual;
@@ -16,7 +17,7 @@
 
   const boton =
     "mt-4 flex w-full items-center justify-center gap-1.5 border px-3 py-2 text-sm font-medium";
-  const botonAprobada = `${boton} border-border-aprobada bg-bg-aprobada text-fg-aprobada`;
+  const botonPrincipal = `${boton} ${CLASE_BOTON_PRINCIPAL}`;
 </script>
 
 <ol class="list-decimal space-y-1 pl-5 text-sm text-texto-suave">
@@ -69,10 +70,18 @@
   />
 {/if}
 
+{#if !sincronizacion.error}
+  <Aviso
+    tipo="advertencia"
+    rol="note"
+    texto="Podés revertir los cambios. Si recargás o cerrás la página, perdés esa opción."
+  />
+{/if}
+
 {#if sincronizacion.confirmacion}
-  <div role="status" class="{botonAprobada} motion-safe:animate-qr-aparecer">
+  <div role="status" class="{botonPrincipal} motion-safe:animate-qr-aparecer">
     {#if sincronizacion.confirmacion === "recibido"}
-      <ThumbsUp {...ICONO.texto} aria-hidden="true" class="shrink-0" />
+      <CheckCircle {...ICONO.texto} aria-hidden="true" class="shrink-0" />
       ¡Progreso recibido!
     {:else}
       <History {...ICONO.texto} aria-hidden="true" class="shrink-0" />
@@ -82,10 +91,10 @@
 {:else if sincronizacion.previa}
   <button
     type="button"
-    class="{botonAprobada} cursor-pointer transition-[filter] hover:brightness-110"
+    class="{botonPrincipal} cursor-pointer"
     onclick={() => sincronizacion.recibir()}
   >
-    <ThumbsUp {...ICONO.texto} aria-hidden="true" class="shrink-0" />
+    <Download {...ICONO.texto} aria-hidden="true" class="shrink-0" />
     <span>
       Recibir progreso con
       <span class="tabular-nums">{sincronizacion.previa.length}</span>
@@ -95,17 +104,10 @@
 {:else if sincronizacion.anterior}
   <button
     type="button"
-    class="{boton} cursor-pointer border-border-desbloqueada bg-bg-desbloqueada text-fg-desbloqueada transition-[filter] hover:brightness-110"
+    class="{boton} cursor-pointer border-borde-fuerte hover:bg-hover"
     onclick={() => sincronizacion.revertir()}
   >
     <History {...ICONO.texto} aria-hidden="true" class="shrink-0" />
     Revertir a mi progreso anterior
   </button>
-{/if}
-{#if !sincronizacion.error}
-  <Aviso
-    tipo="advertencia"
-    rol="note"
-    texto="Podés revertir los cambios. Si recargás o cerrás la página, perdés esa opción."
-  />
 {/if}
