@@ -16,7 +16,7 @@ const AVISOS_DRIVE = ["error", "sin-permiso", "cancelado"] as const;
 
 /**
  * Lo que informa la marca cuando la conexión no se completó: un fallo, que el estudiante desmarcó
- * el permiso de Drive, o que canceló en la pantalla de Google.
+ * el permiso de Google Drive, o que canceló en la pantalla de Google.
  */
 export type AvisoDrive = (typeof AVISOS_DRIVE)[number];
 
@@ -45,16 +45,10 @@ export type SesionDrive =
   /** Sin red, o el Worker o Google fallaron: se puede reintentar más tarde. */
   | { estado: "error-pasajero" };
 
-export type EstadoSesion = SesionDrive["estado"];
-
-/** Sin sesión que sirva: el estudiante tiene que conectar (o reconectar) su cuenta. */
-export const requiereConectar = (estado: EstadoSesion) =>
-  estado === "no-conectado" || estado === "sesion-cerrada";
-
 export type FuenteDeTokens = {
   /** El access token en memoria si sigue vigente; si no, uno nuevo del Worker. */
   obtener(): Promise<SesionDrive>;
-  /** Siempre pide uno nuevo, por ejemplo cuando Drive responde 401. */
+  /** Siempre pide uno nuevo, por ejemplo cuando Google Drive responde 401. */
   renovar(): Promise<SesionDrive>;
   /** Revoca la sesión en el Worker. `false` si no se pudo (sin red): la sesión sigue. */
   desconectar(): Promise<boolean>;
@@ -73,7 +67,7 @@ type Dependencias = ConFetch & {
 /** Se pide un token nuevo un minuto antes de que venza el anterior. */
 const MARGEN_MS = 60_000;
 
-function esCuenta(valor: unknown): valor is Cuenta {
+export function esCuenta(valor: unknown): valor is Cuenta {
   if (typeof valor !== "object" || valor === null) return false;
   const c = valor as Record<string, unknown>;
   return (

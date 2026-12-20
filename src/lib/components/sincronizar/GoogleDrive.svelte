@@ -1,13 +1,14 @@
 <script lang="ts">
-  import AlertTriangle from "@withicons/svelte/kawaii/icons/alert-triangle";
+  import AlertTriangle from "@withicons/svelte/duo/icons/alert-triangle";
+  import CheckCircle from "@withicons/svelte/kawaii/icons/check-circle";
   import Loader from "@withicons/svelte/kawaii/icons/loader";
   import LogIn from "@withicons/svelte/kawaii/icons/log-in";
   import LogOut from "@withicons/svelte/kawaii/icons/log-out";
-  import RotateCw from "@withicons/svelte/kawaii/icons/rotate-cw";
   import UserCircle from "@withicons/svelte/kawaii/icons/user-circle";
   import { registrarEvento } from "#lib/analytics.js";
   import type { ConexionDrive } from "#lib/sincronizacion/drive.svelte.js";
   import { type AvisoDrive, RUTAS_API } from "#lib/sincronizacion/sesion.js";
+  import { NOMBRE_SITIO } from "#lib/site.js";
   import { ICONO } from "#lib/ui/icons.js";
 
   type Props = {
@@ -48,34 +49,81 @@
   </a>
 {/snippet}
 
+{#snippet alerta(texto: string)}
+  <p role="alert" class="mt-3 flex gap-1.5 text-sm texto-aviso">
+    <AlertTriangle {...ICONO.texto} aria-hidden="true" class="mt-0.5 shrink-0" />
+    {texto}
+  </p>
+{/snippet}
+
 <div class="pt-4">
-  {#if drive.estado === "cargando"}
+  {#if drive.estado.tipo === "iniciando"}
     <p role="status" class="flex items-center gap-1.5 text-sm text-texto-suave">
       <Loader {...ICONO.texto} aria-hidden="true" class="shrink-0 motion-safe:animate-spin" />
       Revisando la conexión con Google Drive…
     </p>
-  {:else if drive.estado === "conectado" && drive.cuenta}
-    {@const { nombre, email, foto } = drive.cuenta}
-    <div class="flex items-center gap-3 border border-borde p-3">
-      {#if foto}
-        <img
-          src={foto}
-          alt=""
-          referrerpolicy="no-referrer"
-          class="size-10 shrink-0 rounded-full bg-campo"
-        />
-      {:else}
-        <UserCircle
-          {...ICONO.control}
-          aria-hidden="true"
-          class="size-10 shrink-0 text-texto-suave"
-        />
-      {/if}
-      <div class="min-w-0">
-        {#if nombre}<p class="truncate text-sm font-medium">{nombre}</p>{/if}
-        <p class="truncate text-sm text-texto-suave">{email}</p>
+  {:else if drive.estado.tipo === "no-conectado"}
+    <p class="text-sm text-texto-suave">
+      Conectá tu cuenta para mantener tu progreso al día en todos tus dispositivos.
+    </p>
+    {@render conectar("Conectar con Google Drive")}
+  {:else if drive.estado.tipo === "sesion-cerrada"}
+    <p class="text-sm text-texto-suave">Tu conexión con Google Drive se cerró.</p>
+    {@render conectar("Reconectar")}
+  {:else}
+    {#if drive.cuenta}
+      {@const { nombre, email, foto } = drive.cuenta}
+      <div class="flex items-center gap-3 border border-borde p-3">
+        {#if foto}
+          <img
+            src={foto}
+            alt=""
+            referrerpolicy="no-referrer"
+            class="size-10 shrink-0 rounded-full bg-campo"
+          />
+        {:else}
+          <UserCircle
+            {...ICONO.control}
+            aria-hidden="true"
+            class="size-10 shrink-0 text-texto-suave"
+          />
+        {/if}
+        <div class="min-w-0">
+          {#if nombre}<p class="truncate text-sm font-medium">{nombre}</p>{/if}
+          <p class="truncate text-sm text-texto-suave">{email}</p>
+        </div>
       </div>
-    </div>
+    {/if}
+
+    {#if drive.estado.tipo === "sincronizado"}
+      <p role="status" class="mt-3 flex items-center gap-1.5 text-sm text-texto-suave">
+        <CheckCircle {...ICONO.texto} aria-hidden="true" class="shrink-0 text-link-fuerte" />
+        Tu progreso está al día en Google Drive.
+      </p>
+    {:else if drive.estado.tipo === "sincronizando"}
+      <p role="status" class="mt-3 flex items-center gap-1.5 text-sm text-texto-suave">
+        <Loader {...ICONO.texto} aria-hidden="true" class="shrink-0 motion-safe:animate-spin" />
+        Sincronizando tu progreso con Google Drive…
+      </p>
+    {:else if drive.estado.tipo === "conflicto"}
+      {@const cantidad = drive.estado.conflictos.length}
+      {@render alerta(
+        `Hay un conflicto de sincronización: ${cantidad === 1 ? "1 materia cambió" : `${cantidad} materias cambiaron`} de forma distinta en este dispositivo y en Google Drive. La sincronización quedó pausada para no perder ningún cambio.`,
+      )}
+    {:else if drive.estado.tipo === "sin-conexion"}
+      <p role="status" class="mt-3 text-sm text-texto-suave">
+        Sin conexión. Tus cambios quedan guardados en este dispositivo.
+      </p>
+    {:else if drive.estado.tipo === "formato-nuevo"}
+      {@render alerta(
+        `Hay una versión nueva de ${NOMBRE_SITIO}. Recargá la página para seguir sincronizando.`,
+      )}
+    {:else if drive.estado.tipo === "archivo-ilegible"}
+      {@render alerta(
+        "No se pudo leer el archivo de progreso en Google Drive. La sincronización quedó pausada para no pisarlo.",
+      )}
+    {/if}
+
     <button
       type="button"
       class="{boton} border-borde-fuerte hover:bg-hover"
@@ -85,34 +133,10 @@
       <LogOut {...ICONO.texto} aria-hidden="true" class="shrink-0" />
       Desconectar
     </button>
-  {:else if drive.estado === "sesion-cerrada"}
-    <p class="text-sm text-texto-suave">Tu conexión con Google Drive se cerró.</p>
-    {@render conectar("Reconectar")}
-  {:else if drive.estado === "error-pasajero"}
-    <p role="status" class="text-sm text-texto-suave">
-      No se pudo comprobar tu conexión con Google Drive. Revisá tu conexión a internet y probá de
-      nuevo.
-    </p>
-    <button
-      type="button"
-      class="{boton} border-borde-fuerte hover:bg-hover"
-      onclick={() => drive.cargar()}
-    >
-      <RotateCw {...ICONO.texto} aria-hidden="true" class="shrink-0" />
-      Reintentar
-    </button>
-  {:else}
-    <p class="text-sm text-texto-suave">
-      Conectá tu cuenta para mantener tu progreso al día en todos tus dispositivos.
-    </p>
-    {@render conectar("Conectar con Google Drive")}
   {/if}
 
   {#if drive.error || aviso?.alerta}
-    <p role="alert" class="mt-3 flex gap-1.5 text-sm texto-aviso">
-      <AlertTriangle {...ICONO.texto} aria-hidden="true" class="mt-0.5 shrink-0" />
-      {drive.error ?? aviso?.texto}
-    </p>
+    {@render alerta(drive.error ?? aviso?.texto ?? "")}
   {:else if aviso}
     <p role="status" class="mt-3 text-sm text-texto-suave">{aviso.texto}</p>
   {/if}

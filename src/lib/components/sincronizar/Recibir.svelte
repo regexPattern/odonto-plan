@@ -1,4 +1,5 @@
 <script lang="ts">
+  import AlertTriangle from "@withicons/svelte/duo/icons/alert-triangle";
   import Hash from "@withicons/svelte/kawaii/icons/hash";
   import History from "@withicons/svelte/kawaii/icons/history";
   import ThumbsUp from "@withicons/svelte/kawaii/icons/thumbs-up";
@@ -6,7 +7,12 @@
   import { ICONO } from "#lib/ui/icons.js";
   import { CLASE_CAMPO, CLASE_ENLACE } from "./styles.js";
 
-  let { sincronizacion }: { sincronizacion: SincronizacionManual } = $props();
+  type Props = {
+    sincronizacion: SincronizacionManual;
+    sincronizacionAutomaticaActiva?: boolean;
+  };
+
+  let { sincronizacion, sincronizacionAutomaticaActiva = false }: Props = $props();
 
   const boton =
     "mt-4 flex w-full items-center justify-center gap-1.5 border px-3 py-2 text-sm font-medium";
@@ -53,6 +59,19 @@
     />
   </div>
 </form>
+
+{#if sincronizacionAutomaticaActiva}
+  <div
+    class="mt-4 flex gap-2 border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-900 dark:text-amber-200"
+    role="note"
+  >
+    <AlertTriangle {...ICONO.texto} aria-hidden="true" class="mt-0.5 shrink-0 texto-aviso" />
+    <p>
+      Tenés Google Drive conectado: el progreso recibido reemplaza el de todos tus dispositivos
+      conectados.
+    </p>
+  </div>
+{/if}
 
 {#if sincronizacion.confirmacion}
   <div role="status" class="{botonAprobada} motion-safe:animate-qr-aparecer">

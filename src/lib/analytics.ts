@@ -1,6 +1,7 @@
 import { browser } from "$app/env";
 import { POSTHOG_HOST, POSTHOG_KEY } from "$app/env/public";
 import type { PostHog } from "posthog-js";
+import type { ResultadoPrimeraConexion } from "#lib/sincronizacion/accion.js";
 
 type Evento =
   | { nombre: "$pageview" }
@@ -13,6 +14,8 @@ type Evento =
   | { nombre: "sync-revertido" }
   | { nombre: "sync-error"; etapa: "previsualizar" | "guardar" | "copiar"; mensaje: string }
   | { nombre: "drive-conectar-clic" }
+  | { nombre: "drive-conectado"; resultado: ResultadoPrimeraConexion }
+  | { nombre: "drive-combinado"; materias: number }
   | { nombre: "drive-desconectado" }
   | { nombre: "enlace-social-clic"; red: "github" | "linkedin" };
 

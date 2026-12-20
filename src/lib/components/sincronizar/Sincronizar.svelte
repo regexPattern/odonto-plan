@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { replaceState } from "$app/navigation";
+  import { goto } from "$app/navigation";
   import { page } from "$app/state";
-  import AlertTriangle from "@withicons/svelte/kawaii/icons/alert-triangle";
   import CloudUpload from "@withicons/svelte/kawaii/icons/cloud-upload";
   import FileDown from "@withicons/svelte/kawaii/icons/file-down";
   import FileUp from "@withicons/svelte/kawaii/icons/file-up";
   import QrCode from "@withicons/svelte/kawaii/icons/qr-code";
+  import InfoCircle from "@withicons/svelte/line/icons/info-circle";
   import { Tabs } from "bits-ui";
   import { onMount } from "svelte";
   import { PREFIJO_FRAGMENTO } from "#lib/sincronizacion/codigo.js";
@@ -46,12 +46,10 @@
   }
 
   onMount(() => {
-    void drive.cargar();
-
     const leerFragmento = () => {
       const { hash, pathname, search } = window.location;
       if (!hash.startsWith(PREFIJO_FRAGMENTO)) return;
-      replaceState(pathname + search, page.state);
+      void goto(pathname + search, { state: page.state, shallow: true, replace: true });
       pestana = "manual";
       sincronizacion.abrirEnlace(hash);
     };
@@ -63,13 +61,22 @@
     const marca = url.searchParams.get(MARCA_DRIVE);
     if (marca !== null) {
       url.searchParams.delete(MARCA_DRIVE);
-      replaceState(url.pathname + url.search + url.hash, page.state);
+      void goto(url.pathname + url.search + url.hash, {
+        state: page.state,
+        shallow: true,
+        replace: true,
+      });
       drive.alVolverDeGoogle(marca);
       pestana = "drive";
       ui.sincronizarAbierto = true;
     }
 
-    return () => window.removeEventListener("hashchange", leerFragmento);
+    const detenerDrive = drive.iniciar();
+
+    return () => {
+      window.removeEventListener("hashchange", leerFragmento);
+      detenerDrive();
+    };
   });
 </script>
 
@@ -105,14 +112,11 @@
     </Tabs.Content>
 
     <Tabs.Content value="manual" class="outline-none">
-      <div
-        class="mt-4 flex gap-2 border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-900 dark:text-amber-200"
-        role="note"
-      >
-        <AlertTriangle {...ICONO.texto} aria-hidden="true" class="mt-0.5 shrink-0 texto-aviso" />
+      <div class="mt-4 flex gap-2 text-sm text-texto-suave" role="note">
+        <InfoCircle {...ICONO.texto} aria-hidden="true" class="mt-0.5 shrink-0 text-link-fuerte" />
         <p>
-          <strong class="font-medium">La sincronización es manual.</strong> Los cambios posteriores no
-          se actualizan solos, sino que tenés que irlos cargando a medida los vas registrando al final
+          <strong class="font-medium text-texto">La sincronización es manual.</strong> Los cambios posteriores
+          no se actualizan solos, sino que tenés que irlos cargando a medida los vas registrando al final
           de cada cuatrimestre.
         </p>
       </div>
@@ -141,7 +145,7 @@
               <Enviar {sincronizacion} />
             </Tabs.Content>
             <Tabs.Content value="recibir" class="pt-4 outline-none">
-              <Recibir {sincronizacion} />
+              <Recibir {sincronizacion} sincronizacionAutomaticaActiva={drive.activa} />
             </Tabs.Content>
           </div>
         </div>
