@@ -2,7 +2,6 @@
   let { class: clase = "h-4 w-auto shrink-0" }: { class?: string } = $props();
 </script>
 
-<!-- Logo oficial de Google Drive (2020) a todo color, sin alterar. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 87.3 78" aria-hidden="true" class={clase}>
   <path
     fill="#0066da"

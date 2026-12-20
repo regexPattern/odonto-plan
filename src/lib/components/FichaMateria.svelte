@@ -7,7 +7,7 @@
   import { materiaDe } from "#lib/plan/index.js";
   import progreso from "#lib/progreso/state.svelte.js";
   import { animar } from "#lib/ui/attachments/animar.js";
-  import { agrandado, ICONO } from "#lib/ui/icons.js";
+  import { conTrazoDe, ICONO } from "#lib/ui/icons.js";
   import { esEscritorio, siguienteFrame } from "#lib/ui/screen.js";
   import ui from "#lib/ui/state.svelte.js";
   import AlturaAnimada from "./AlturaAnimada.svelte";
@@ -23,20 +23,19 @@
   let error = $state<string | null>(null);
   let ficha = $state<HTMLElement>();
 
-  // `untrack`: mover la vista lee el viewport de xyflow, que no debe volver a correr el efecto.
   $effect(() => {
     const codigo = materia?.codigo;
-    untrack(() => {
-      error = null;
-      if (codigo) void mostrar(codigo);
-    });
+    error = null;
+    if (codigo) void mostrarSinSeguirVista(codigo);
   });
 
-  // La ficha recién tiene su alto real después de pintarse.
-  async function mostrar(codigo: string) {
-    if (esEscritorio()) return mostrarMateria(flow, codigo);
+  async function mostrarSinSeguirVista(codigo: string) {
+    if (esEscritorio()) {
+      untrack(() => mostrarMateria(flow, codigo));
+      return;
+    }
     await siguienteFrame();
-    mostrarMateria(flow, codigo, ficha?.getBoundingClientRect().top);
+    untrack(() => mostrarMateria(flow, codigo, ficha?.getBoundingClientRect().top));
   }
 
   const aPosicion = (c: number | null) => (c === null ? 0 : c - CALIFICACION_MINIMA + 1);
@@ -107,7 +106,7 @@
       <div class="wm-trigger mb-2 flex items-start gap-2">
         <span class="mt-0.5 flex size-5 shrink-0 items-center justify-center" aria-hidden="true">
           <span class="flex shrink-0" {@attach animar("star", "pop")}>
-            <Star {...agrandado(ICONO.titulo, 24)} />
+            <Star {...conTrazoDe(ICONO.titulo, 24)} />
           </span>
         </span>
         <label for="calificacion" class="font-medium">Calificación</label>
@@ -169,7 +168,6 @@
 </div>
 
 <style>
-  /* Los pseudo-elementos del input nativo no se pueden estilar con utilidades. */
   .calificacion-input {
     appearance: none;
     -webkit-tap-highlight-color: transparent;

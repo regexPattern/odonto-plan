@@ -56,10 +56,40 @@ describe("normalizarRegistro", () => {
       datos: { ...VALIDO, cambiosPendientes: "sí", modificado: 42 },
       registro: { ...VALIDO, cambiosPendientes: false, modificado: null },
     },
+    {
+      caso: "conserva los códigos válidos de enConflicto",
+      datos: { ...VALIDO, enConflicto: [QUIMICA, MATEMATICA] },
+      registro: { ...VALIDO, enConflicto: [QUIMICA, MATEMATICA] },
+    },
+    {
+      caso: "enConflicto descarta códigos desconocidos, valores no textuales y duplicados",
+      datos: { ...VALIDO, enConflicto: [QUIMICA, "NO-EXISTE", 42, null, QUIMICA, MATEMATICA] },
+      registro: { ...VALIDO, enConflicto: [QUIMICA, MATEMATICA] },
+    },
+    {
+      caso: "enConflicto vacío se omite",
+      datos: { ...VALIDO, enConflicto: [] },
+      registro: VALIDO,
+    },
+    {
+      caso: "enConflicto con solo valores inválidos se omite",
+      datos: { ...VALIDO, enConflicto: ["NO-EXISTE", 42] },
+      registro: VALIDO,
+    },
+    {
+      caso: "sin versión se omite enConflicto",
+      datos: { ...VALIDO, version: null, enConflicto: [QUIMICA] },
+      registro: { ...VALIDO, version: null, base: [] },
+    },
+    {
+      caso: "sin base se omite enConflicto",
+      datos: { ...VALIDO, base: undefined, enConflicto: [QUIMICA] },
+      registro: { ...VALIDO, version: null, base: [] },
+    },
     { caso: "null no es un registro", datos: null, registro: null },
     { caso: "un texto no es un registro", datos: "registro", registro: null },
     { caso: "una lista no es un registro", datos: [VALIDO], registro: null },
   ])("$caso", ({ datos, registro }) => {
-    expect(normalizarRegistro(datos)).toEqual(registro);
+    expect(normalizarRegistro(datos)).toStrictEqual(registro);
   });
 });

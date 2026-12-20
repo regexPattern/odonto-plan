@@ -28,7 +28,7 @@
 <PanelPopover
   etiqueta="Paleta de colores"
   titulo="Apariencia"
-  icono={Palette}
+  iconoBoton={Palette}
   animacion={{ nombre: "palette" }}
 >
   <p id="tema-descripcion" class="mt-2 text-texto-tenue">

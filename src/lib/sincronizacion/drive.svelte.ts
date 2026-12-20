@@ -65,7 +65,11 @@ export class ConexionDrive {
 
     this.#desuscribirMotor = this.#motor.suscribir((instantanea) => {
       this.#instantanea = instantanea;
+      const puedeRevertirAntes = this.puedeRevertir;
       this.puedeRevertir = this.#motor.puedeRevertir();
+      if (!puedeRevertirAntes && this.puedeRevertir) {
+        this.error = null;
+      }
       const tipo = instantanea.estado.tipo;
       if (tipo === "iniciando") return;
       const activo = estaActiva(tipo);
@@ -105,8 +109,6 @@ export class ConexionDrive {
       if (document.visibilityState === "visible") void this.#motor.alVolverALaPestana();
       else if (document.visibilityState === "hidden") void this.#motor.alOcultarseLaPestana();
     };
-    // Solo como aviso para sincronizar: el estado sin conexión lo decide una request fallida, no
-    // `navigator.onLine`, que no detecta una red sin salida a internet.
     const alRecuperarLaConexion = () => void this.#motor.alRecuperarLaConexion();
     document.addEventListener("visibilitychange", alCambiarVisibilidad);
     window.addEventListener("online", alRecuperarLaConexion);
@@ -131,8 +133,20 @@ export class ConexionDrive {
     return this.#motor.resolverConflicto(elecciones);
   }
 
-  revertirConflicto() {
-    return this.#motor.revertirConflicto();
+  revertirConflicto(): string | null {
+    const error = this.#motor.revertirConflicto();
+    if (error === null) this.error = null;
+    return error;
+  }
+
+  revertirConflictoEnPanel(): boolean {
+    this.error = null;
+    const error = this.#motor.revertirConflicto();
+    if (error !== null) {
+      this.error = error;
+      return false;
+    }
+    return true;
   }
 
   async desconectar() {

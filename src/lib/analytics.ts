@@ -22,14 +22,13 @@ type Evento =
   | { nombre: "drive-desconectado" }
   | { nombre: "enlace-social-clic"; red: "github" | "linkedin" };
 
-let cliente: Promise<PostHog | null> | null = null;
-/** El cliente ya iniciado, para usarlo sin esperar (por ejemplo, justo antes de navegar). */
-let instancia: PostHog | null = null;
+let clientePromesa: Promise<PostHog | null> | null = null;
+let clienteIniciado: PostHog | null = null;
 
 function obtenerCliente(): Promise<PostHog | null> {
   if (!browser || import.meta.env.DEV || !POSTHOG_KEY) return Promise.resolve(null);
-  if (!cliente) {
-    cliente = import("posthog-js")
+  if (!clientePromesa) {
+    clientePromesa = import("posthog-js")
       .then(({ default: posthog }) => {
         posthog.init(POSTHOG_KEY, {
           api_host: POSTHOG_HOST,
@@ -41,12 +40,12 @@ function obtenerCliente(): Promise<PostHog | null> {
           person_profiles: "identified_only",
         });
         posthog.register_once({ drive: false });
-        instancia = posthog;
+        clienteIniciado = posthog;
         return posthog;
       })
       .catch(() => null);
   }
-  return cliente;
+  return clientePromesa;
 }
 
 export function iniciarAnalitica() {
@@ -54,8 +53,8 @@ export function iniciarAnalitica() {
 }
 
 function conCliente(usar: (posthog: PostHog) => void) {
-  if (instancia) {
-    usar(instancia);
+  if (clienteIniciado) {
+    usar(clienteIniciado);
     return;
   }
   void obtenerCliente().then((posthog) => posthog && usar(posthog));

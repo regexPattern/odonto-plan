@@ -10,8 +10,7 @@
   type Props = {
     etiqueta: string;
     titulo: string;
-    /** El del botón; el título usa `iconoTitulo` si lo hay. */
-    icono: WithIconComponent;
+    iconoBoton: WithIconComponent;
     iconoTitulo?: WithIconComponent;
     claseIcono?: string;
     animacion: { nombre: string; preset?: string };
@@ -26,8 +25,8 @@
   let {
     etiqueta,
     titulo,
-    icono: Icono,
-    iconoTitulo: IconoTitulo = Icono,
+    iconoBoton: IconoBoton,
+    iconoTitulo: IconoTitulo = IconoBoton,
     claseIcono,
     animacion,
     open = $bindable(false),
@@ -43,10 +42,9 @@
 
 <Popover.Root bind:open {onOpenChange}>
   <Popover.Trigger class="boton-herramienta wm-trigger" aria-label={etiqueta} title={etiqueta}>
-    <!-- Al cambiar el ícono se recrea el span, para que la animación se enganche al ícono nuevo. -->
-    {#key animacion.nombre}
+    {#key IconoBoton}
       <span class="flex shrink-0" {@attach animar(animacion.nombre, animacion.preset)}
-        ><Icono {...ICONO.control} class={claseIcono} /></span
+        ><IconoBoton {...ICONO.control} class={claseIcono} /></span
       >
     {/key}
   </Popover.Trigger>

@@ -56,7 +56,7 @@
 <PanelPopover
   etiqueta="Ayuda"
   titulo="Ayuda"
-  icono={HelpCircle}
+  iconoBoton={HelpCircle}
   animacion={{ nombre: "help-circle" }}
   bind:open={ui.ayudaAbierta}
   onOpenChange={(abierta) => ui.alCambiarAyuda(abierta)}

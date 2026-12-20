@@ -119,7 +119,6 @@ export function decidirAccion({
         ...materias,
         ...dispositivo.filter((m) => conflictos.some((c) => c.codigo === m.codigo)),
       ],
-      // La versión comparada será la base al resolver, por si Drive vuelve a cambiar.
       registro: {
         cuenta,
         version: enGoogleDrive.version,

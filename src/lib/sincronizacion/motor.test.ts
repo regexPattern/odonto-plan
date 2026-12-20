@@ -29,7 +29,6 @@ const IRENE: Cuenta = {
   foto: null,
 };
 
-// Materias del CBC (1er año): sin correlativas, se pueden aprobar y quitar en cualquier orden.
 const CBC = PLAN.anios[0].materias;
 
 const aprobadas = (...pares: [indice: number, calificacion: number][]): MateriaAprobada[] =>
@@ -220,7 +219,6 @@ function crearDispositivo(
   progreso.cargar();
   const eventos: EventoMotor[] = [];
 
-  // Cortar la red de un dispositivo no afecta a los demás que comparten el Google Drive falso.
   const red = { cortada: false, pedidos: 0 };
   const conRed =
     <A extends unknown[], R>(fn: (...args: A) => Promise<R>) =>
@@ -262,7 +260,6 @@ function crearDispositivo(
       red.cortada = true;
       fuente.sinRed = true;
     },
-    /** Vuelve la red sin avisarle al motor, como cuando el evento `online` no llega. */
     volverLaRed() {
       red.cortada = false;
       fuente.sinRed = false;
@@ -785,6 +782,21 @@ describe("sin conexión", () => {
     expect(drive.materias).toEqual(esperado);
     expect(compu.estado).toEqual({ tipo: "sincronizado" });
   });
+
+  it("los cambios hechos sin conexión se suben al abrir la página si se recarga ya con conexión", async () => {
+    const { drive, compu } = await dosDispositivosSincronizados(aprobadas([0, 7]));
+    compu.cortarLaRed();
+    compu.aprobar(1, 9);
+    await compu.esperar(DEBOUNCE_SUBIDA_MS);
+    compu.motor.detener();
+
+    const recargada = crearDispositivo(drive, { local: compu.local });
+    await recargada.abrir();
+
+    expect(drive.materias).toEqual(aprobadas([0, 7], [1, 9]));
+    expect(recargada.estado).toEqual({ tipo: "sincronizado" });
+    expect(recargada.registro?.cambiosPendientes).toBe(false);
+  });
 });
 
 describe("protección ante archivos inesperados", () => {
@@ -941,8 +953,75 @@ it("deja de pedir una elección si se igualan las calificaciones durante la paus
     tipo: "conflicto",
     conflictos: [{ codigo: CBC[1].codigo, dispositivo: 8, drive: 6 }],
   });
+
+  const estados: string[] = [];
+  celular.motor.suscribir((instantanea) => estados.push(instantanea.estado.tipo));
+  estados.length = 0;
+
   celular.aprobar(1, 6);
-  await celular.esperar(DEBOUNCE_SUBIDA_MS);
+  expect(celular.estado.tipo).toBe("sincronizado");
+  await celular.esperar(DEBOUNCE_SUBIDA_MS - 1);
+  expect(estados).toEqual(["sincronizado"]);
+
+  await celular.esperar(1);
+  expect(estados).toEqual(["sincronizado", "sincronizando", "sincronizado"]);
   expect(celular.estado.tipo).toBe("sincronizado");
   expect(drive.escrituras).toBe(0);
+});
+
+it("deja de ofrecer revertir y notifica a suscriptores si el estudiante edita la materia resuelta", async () => {
+  const drive = new DriveFalso();
+  drive.plantarMaterias(aprobadas([0, 7]));
+  const celular = crearDispositivo(drive, { materias: aprobadas([0, 9]) });
+  await celular.abrir();
+  celular.motor.resolverConflicto({ [CBC[0].codigo]: "drive" });
+  await celular.motor.esperar();
+  expect(celular.motor.puedeRevertir()).toBe(true);
+
+  const puedeRevertirNotificado: boolean[] = [];
+  celular.motor.suscribir(() => puedeRevertirNotificado.push(celular.motor.puedeRevertir()));
+  puedeRevertirNotificado.length = 0;
+
+  celular.aprobar(0, 10);
+
+  expect(celular.motor.puedeRevertir()).toBe(false);
+  expect(puedeRevertirNotificado).toEqual([false]);
+});
+
+it("deja de ofrecer revertir si otro dispositivo cambia la materia resuelta y se baja", async () => {
+  const { compu, celular } = await dosDispositivosSincronizados(aprobadas([0, 7]));
+  compu.aprobar(0, 8);
+  await compu.ocultar();
+  celular.aprobar(0, 9);
+  await celular.volver();
+  celular.motor.resolverConflicto({ [CBC[0].codigo]: "drive" });
+  await celular.motor.esperar();
+  expect(celular.motor.puedeRevertir()).toBe(true);
+
+  await compu.volver();
+  compu.aprobar(0, 10);
+  await compu.ocultar();
+  await celular.volver();
+
+  expect(celular.materias).toEqual(aprobadas([0, 10]));
+  expect(celular.motor.puedeRevertir()).toBe(false);
+});
+
+it("deja de ofrecer revertir si aparece un nuevo conflicto", async () => {
+  const { compu, celular } = await dosDispositivosSincronizados(aprobadas([0, 7], [1, 6]));
+  compu.aprobar(0, 8);
+  await compu.ocultar();
+  celular.aprobar(0, 9);
+  await celular.volver();
+  celular.motor.resolverConflicto({ [CBC[0].codigo]: "drive" });
+  await celular.motor.esperar();
+  expect(celular.motor.puedeRevertir()).toBe(true);
+
+  compu.aprobar(1, 10);
+  await compu.ocultar();
+  celular.aprobar(1, 5);
+  await celular.volver();
+
+  expect(celular.estado.tipo).toBe("conflicto");
+  expect(celular.motor.puedeRevertir()).toBe(false);
 });

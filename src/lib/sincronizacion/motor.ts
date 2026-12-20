@@ -9,8 +9,10 @@ import type { Cuenta, FuenteDeTokens } from "./sesion.js";
 
 export const DEBOUNCE_SUBIDA_MS = 2000;
 
+export type MotivoErrorRemoto = "no-autorizado" | "sin-conexion" | "error-pasajero";
+
 export class ErrorRemoto extends Error {
-  constructor(readonly motivo: "no-autorizado" | "sin-conexion") {
+  constructor(readonly motivo: MotivoErrorRemoto) {
     super(`Google Drive: ${motivo}`);
   }
 }
@@ -185,8 +187,33 @@ export function crearMotorDeSincronizacion({
     return true;
   }
 
-  function mostrarConflicto(registro: RegistroSincronizacion) {
-    if (!registro.enConflicto?.length) return false;
+  function cambiosParaRevertir(): CalificacionesPorMateria {
+    const cambios: CalificacionesPorMateria = new Map();
+    if (!ultimaResolucion) return cambios;
+    const actuales = aMapa(progreso.aprobadas);
+    for (const [codigo, { elegida, descartada }] of ultimaResolucion) {
+      if ((actuales.get(codigo) ?? null) === elegida) cambios.set(codigo, descartada);
+    }
+    return cambios;
+  }
+
+  function invalidarResolucionSiCambio(): boolean {
+    if (ultimaResolucion === null || cambiosParaRevertir().size > 0) return false;
+    ultimaResolucion = null;
+    return true;
+  }
+
+  function reconciliarConflicto(
+    registro: RegistroSincronizacion,
+    estadoAlDespejar?: EstadoSincronizacion,
+  ): boolean {
+    if (!registro.enConflicto?.length) {
+      if (estadoAlDespejar) {
+        invalidarResolucionSiCambio();
+        publicar({ cuenta: registro.cuenta, estado: estadoAlDespejar });
+      }
+      return false;
+    }
     const dispositivo = aMapa(progreso.aprobadas);
     const drive = aMapa(registro.base);
     const conflictos = registro.enConflicto
@@ -202,10 +229,14 @@ export function crearMotorDeSincronizacion({
         enConflicto: conflictos.length ? conflictos.map((c) => c.codigo) : undefined,
       });
       if (!conflictos.length) {
-        publicar({ cuenta: registro.cuenta, estado: { tipo: "sincronizando" } });
+        if (estadoAlDespejar) {
+          invalidarResolucionSiCambio();
+          publicar({ cuenta: registro.cuenta, estado: estadoAlDespejar });
+        }
         return false;
       }
     }
+    ultimaResolucion = null;
     publicar({ cuenta: registro.cuenta, estado: { tipo: "conflicto", conflictos } });
     return true;
   }
@@ -242,11 +273,13 @@ export function crearMotorDeSincronizacion({
         return;
       case "bajar":
         if (!bajar(cuenta, accion.version, accion.materias, accion.modificado)) return;
+        invalidarResolucionSiCambio();
         publicarEstado({ tipo: "sincronizado" });
         avisarConexion(accion.primeraConexion);
         return;
       case "combinar":
         if (!aplicar(accion.materias)) return;
+        invalidarResolucionSiCambio();
         await subir(sesion, accion.materias, ahoraIso(), cambiosAlLeer);
         avisarConexion(accion.primeraConexion);
         alEvento?.({ tipo: "combinado", materias: accion.distintas });
@@ -255,7 +288,8 @@ export function crearMotorDeSincronizacion({
         if (!mismoProgreso(progreso.aprobadas, accion.materias) && !aplicar(accion.materias))
           return;
         guardarRegistro(accion.registro);
-        mostrarConflicto(accion.registro);
+        ultimaResolucion = null;
+        reconciliarConflicto(accion.registro);
         avisarConexion(accion.primeraConexion);
         alEvento?.({ tipo: "conflicto", materias: accion.registro.enConflicto.length });
         return;
@@ -268,7 +302,7 @@ export function crearMotorDeSincronizacion({
 
   async function sincronizar(): Promise<void> {
     const registro = leerRegistro();
-    if (registro && mostrarConflicto(registro)) return;
+    if (registro && reconciliarConflicto(registro)) return;
     const registroBorrado = instantanea.estado.tipo !== "iniciando" && registro === null;
     let sesion = await obtenerSesion(registroBorrado);
     if (sesion === null) return;
@@ -282,21 +316,29 @@ export function crearMotorDeSincronizacion({
     }
   }
 
-  function enPausa(registro = leerRegistro()): boolean {
+  function estaEnPausa(registro: RegistroSincronizacion | null): boolean {
     const tipo = instantanea.estado.tipo;
     if (tipo === "no-conectado") return registro === null;
-    if (tipo === "conflicto") return !!registro && mostrarConflicto(registro);
+    if (tipo === "conflicto") return Boolean(registro?.enConflicto?.length);
     return estaPausada(tipo);
+  }
+
+  function pausadoParaSincronizar(): boolean {
+    const registro = leerRegistro();
+    if (instantanea.estado.tipo === "conflicto" && registro) {
+      return reconciliarConflicto(registro);
+    }
+    return estaEnPausa(registro);
   }
 
   const sincronizarSiCorresponde = () =>
     encolar(async () => {
-      if (!enPausa()) await sincronizar();
+      if (!pausadoParaSincronizar()) await sincronizar();
     });
 
   const sincronizarSiHayPendientes = (otroMotivo: () => boolean) =>
     encolar(async () => {
-      if (enPausa()) return;
+      if (pausadoParaSincronizar()) return;
       if (!otroMotivo() && !leerRegistro()?.cambiosPendientes) return;
       await sincronizar();
     });
@@ -305,14 +347,27 @@ export function crearMotorDeSincronizacion({
     contadorDeCambios++;
     const registro = leerRegistro();
     const tipo = instantanea.estado.tipo;
-    if (registro !== null) {
-      registro.cambiosPendientes = true;
-      registro.modificado = ahoraIso();
-      guardarRegistro(registro);
+    const actualizado =
+      registro !== null ? { ...registro, cambiosPendientes: true, modificado: ahoraIso() } : null;
+    if (actualizado !== null) {
+      guardarRegistro(actualizado);
     } else if (tipo === "no-conectado" || tipo === "iniciando") {
+      if (invalidarResolucionSiCambio()) publicar({});
       return;
     }
-    if (tipo === "iniciando" || enPausa(registro)) return;
+
+    if (tipo === "iniciando") {
+      if (invalidarResolucionSiCambio()) publicar({});
+      return;
+    }
+
+    if (tipo === "conflicto" && actualizado !== null) {
+      if (reconciliarConflicto(actualizado, { tipo: "sincronizado" })) return;
+    } else {
+      if (invalidarResolucionSiCambio()) publicar({});
+      if (estaEnPausa(actualizado)) return;
+    }
+
     cancelarSubidaProgramada();
     cancelarSubida = reloj.programar(() => {
       cancelarSubida = null;
@@ -356,12 +411,12 @@ export function crearMotorDeSincronizacion({
         registro.cuenta?.id !== instantanea.cuenta?.id
       )
         return "No se pudo revertir el cambio.";
-      const actuales = aMapa(progreso.aprobadas);
-      const cambios: CalificacionesPorMateria = new Map();
-      for (const [codigo, { elegida, descartada }] of ultimaResolucion) {
-        if ((actuales.get(codigo) ?? null) === elegida) cambios.set(codigo, descartada);
+      const cambios = cambiosParaRevertir();
+      if (!cambios.size) {
+        ultimaResolucion = null;
+        publicar({});
+        return "Las materias cambiaron después de resolver el conflicto.";
       }
-      if (!cambios.size) return "Las materias cambiaron después de resolver el conflicto.";
       const error = aplicarElecciones(registro, cambios, null);
       if (!error) alEvento?.({ tipo: "conflicto-revertido" });
       return error;

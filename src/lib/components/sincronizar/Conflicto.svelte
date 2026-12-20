@@ -8,16 +8,34 @@
   let { drive, cerrar }: { drive: ConexionDrive; cerrar: () => void } = $props();
   let pagina = $state(0);
   let elecciones = $state<Elecciones>({});
+  let resuelto = $state(false);
+  let aviso = $state<string | null>(null);
   let error = $state<string | null>(null);
   const conflictos = $derived(drive.estado.tipo === "conflicto" ? drive.estado.conflictos : []);
-  const actual = $derived(conflictos[pagina]);
+  const indice = $derived(Math.min(pagina, Math.max(0, conflictos.length - 1)));
+  const actual = $derived(conflictos[indice]);
   const opciones = [
     { lado: "dispositivo", titulo: "Este dispositivo" },
     { lado: "drive", titulo: "Google Drive" },
   ] as const;
+
+  $effect(() => {
+    if (!resuelto && conflictos.length === 0) {
+      cerrar();
+    } else if (resuelto && conflictos.length > 0) {
+      resuelto = false;
+      pagina = 0;
+      elecciones = {};
+      error = null;
+      aviso = "Google Drive cambió mientras tanto y hay un conflicto nuevo.";
+    }
+  });
+
   function resolver() {
     error = drive.resolverConflicto(elecciones);
-    if (!error) {
+    if (error === null) {
+      resuelto = true;
+      aviso = null;
       pagina = 0;
       elecciones = {};
     }
@@ -39,12 +57,13 @@
       class="fixed top-1/2 left-1/2 z-[61] max-h-[90dvh] w-[calc(100%-2rem)] max-w-md -translate-1/2 overflow-y-auto superficie-fuerte p-5 text-texto"
     >
       <Dialog.Title class="text-lg font-semibold">Conflicto de sincronización</Dialog.Title>
-      {#if actual}
+      {#if !resuelto && actual}
         <Dialog.Description class="mt-2 text-sm text-texto-suave"
           >Elegí qué conservar en todos tus dispositivos. Los cambios se aplican al tocar Listo.</Dialog.Description
         >
+        {#if aviso}<Aviso tipo="advertencia" rol="status" texto={aviso} />{/if}
         <div aria-live="polite" class="mt-5">
-          <p class="text-sm text-texto-suave">{pagina + 1} de {conflictos.length}</p>
+          <p class="text-sm text-texto-suave">{indice + 1} de {conflictos.length}</p>
           <h3 class="mt-1 font-medium">{materiaDe(actual.codigo)?.nombre}</h3>
         </div>
         <div class="mt-3 grid grid-cols-2 gap-2">
@@ -65,15 +84,18 @@
         </div>
         <div class="mt-5 flex flex-wrap justify-end gap-2">
           <Dialog.Close class="mr-auto cursor-pointer text-sm underline">Cerrar</Dialog.Close>
-          <button type="button" class={boton} disabled={pagina === 0} onclick={() => pagina--}
-            >Anterior</button
+          <button
+            type="button"
+            class={boton}
+            disabled={indice === 0}
+            onclick={() => (pagina = indice - 1)}>Anterior</button
           >
-          {#if pagina + 1 < conflictos.length}
+          {#if indice + 1 < conflictos.length}
             <button
               type="button"
               class={boton}
               disabled={!elecciones[actual.codigo]}
-              onclick={() => pagina++}>Siguiente</button
+              onclick={() => (pagina = indice + 1)}>Siguiente</button
             >
           {:else}
             <button
@@ -84,11 +106,15 @@
             >
           {/if}
         </div>
-      {:else}
-        <Dialog.Description class="mt-3 text-sm" role="status"
-          >Se aplicaron tus elecciones en este dispositivo. Si revertís, se recuperarán las opciones
-          que descartaste.</Dialog.Description
-        >
+      {:else if resuelto && conflictos.length === 0}
+        <Dialog.Description class="mt-3 text-sm" role="status">
+          {#if drive.puedeRevertir}
+            Se aplicaron tus elecciones en este dispositivo. Si revertís, se recuperarán las
+            opciones que descartaste.
+          {:else}
+            Se aplicaron tus elecciones en este dispositivo.
+          {/if}
+        </Dialog.Description>
         <div class="mt-5 flex justify-end gap-2">
           {#if drive.puedeRevertir}
             <button
@@ -96,7 +122,7 @@
               class={boton}
               onclick={() => {
                 error = drive.revertirConflicto();
-                if (!error) cerrar();
+                if (error === null) cerrar();
               }}>Revertir</button
             >
           {/if}

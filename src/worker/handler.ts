@@ -27,7 +27,7 @@ const SCOPES = `openid email profile ${SCOPE_DRIVE}`;
 const PATH_COOKIES = "/api";
 const COOKIE_OAUTH = "drive_oauth";
 const COOKIE_SESION = "drive_session";
-/** 400 días: el máximo que aceptan los navegadores. Se renueva con cada uso. */
+// 400 días: el máximo que aceptan los navegadores.
 const DURACION_SESION = 400 * 24 * 60 * 60;
 const DURACION_OAUTH = 600;
 
@@ -126,11 +126,7 @@ function cuentaDe(datos: Record<string, unknown>): Cuenta {
   };
 }
 
-/**
- * Lee las claims del id_token sin verificar la firma: llegó directo de Google por TLS y
- * autenticado con el client secret, que es lo que Google admite para este caso.
- */
-function claimsDe(idToken: unknown, env: Env) {
+function claimsSinVerificarFirma(idToken: unknown, env: Env) {
   if (typeof idToken !== "string") return null;
   try {
     const claims = JSON.parse(new TextDecoder().decode(deBase64(idToken.split(".")[1] ?? "")));
@@ -245,7 +241,7 @@ export function crearHandler({ fetch }: Dependencias) {
         });
         if (!ok && cuerpo.error === "invalid_grant") return cerrada();
         if (!ok || typeof cuerpo.access_token !== "string") return json({ estado: "error" }, 502);
-        let claims = claimsDe(cuerpo.id_token, env);
+        let claims = claimsSinVerificarFirma(cuerpo.id_token, env);
         if (!claims) {
           const info = await fetch(USERINFO, {
             headers: { Authorization: `Bearer ${cuerpo.access_token}` },

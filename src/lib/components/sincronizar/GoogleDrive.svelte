@@ -1,6 +1,7 @@
 <script lang="ts">
   import CheckCircle from "@withicons/svelte/kawaii/icons/check-circle";
   import CloudOff from "@withicons/svelte/kawaii/icons/cloud-off";
+  import History from "@withicons/svelte/kawaii/icons/history";
   import Loader from "@withicons/svelte/kawaii/icons/loader";
   import LogIn from "@withicons/svelte/kawaii/icons/log-in";
   import LogOut from "@withicons/svelte/kawaii/icons/log-out";
@@ -37,12 +38,30 @@
 
   const aviso = $derived(drive.avisoVisible ? AVISOS[drive.avisoVisible] : null);
 
-  // Sin conexión la foto de Google no carga: se muestra el ícono genérico en su lugar.
   let fotoRota = $state<string | null>(null);
+  let estabaSinConexion = false;
+  let conflictoRevertido = $state(false);
+
+  $effect(() => {
+    const sinConexion = drive.estado.tipo === "sin-conexion";
+    if (estabaSinConexion && !sinConexion) {
+      fotoRota = null;
+    }
+    estabaSinConexion = sinConexion;
+  });
+
+  $effect(() => {
+    if (drive.puedeRevertir || drive.estado.tipo === "conflicto" || !drive.activa) {
+      conflictoRevertido = false;
+    }
+  });
+
+  function revertir() {
+    conflictoRevertido = drive.revertirConflictoEnPanel();
+  }
 </script>
 
 {#snippet conectar(texto: string)}
-  <!-- Navegación en la misma pestaña: sin popups, que Safari de iOS bloquea. -->
   <a
     href={RUTAS_API.login}
     onclick={() => registrarEvento({ nombre: "drive-conectar-clic" })}
@@ -139,11 +158,17 @@
     {/if}
 
     {#if drive.puedeRevertir && drive.estado.tipo !== "conflicto"}
-      <button
-        type="button"
-        class="{boton} border-borde-fuerte hover:bg-hover"
-        onclick={() => (drive.error = drive.revertirConflicto())}>Revertir</button
-      >
+      <Aviso
+        tipo="informacion"
+        rol="note"
+        texto="Podés revertir el último conflicto. Se recuperarán las opciones que descartaste; si recargás la página, perdés esa opción."
+      />
+      <button type="button" class="{boton} border-borde-fuerte hover:bg-hover" onclick={revertir}>
+        <History {...ICONO.texto} aria-hidden="true" class="shrink-0" />
+        Revertir
+      </button>
+    {:else if conflictoRevertido && !drive.error && !drive.puedeRevertir && drive.estado.tipo !== "conflicto"}
+      <Aviso tipo="informacion" rol="status" texto="Se revirtió la resolución del conflicto." />
     {/if}
 
     <button

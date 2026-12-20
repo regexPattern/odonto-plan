@@ -2,11 +2,11 @@
   import AlertCircle from "@withicons/svelte/line/icons/alert-circle";
   import AlertTriangle from "@withicons/svelte/line/icons/alert-triangle";
   import InfoCircle from "@withicons/svelte/line/icons/info-circle";
-  import { ICONO } from "#lib/ui/icons.js";
+  import { COLOR_ADVERTENCIA, ICONO } from "#lib/ui/icons.js";
 
   const variantes = {
     informacion: { icono: InfoCircle, clase: "text-link-fuerte" },
-    advertencia: { icono: AlertCircle, clase: "fill-yellow-300 text-yellow-950" },
+    advertencia: { icono: AlertCircle, clase: COLOR_ADVERTENCIA },
     error: { icono: AlertTriangle, clase: "fill-red-400 text-red-950" },
   };
 

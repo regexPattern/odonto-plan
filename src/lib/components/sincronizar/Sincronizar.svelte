@@ -17,7 +17,7 @@
   import { MARCA_DRIVE } from "#lib/sincronizacion/sesion.js";
   import { seguirTeclado } from "#lib/ui/attachments/seguir-teclado.js";
   import { tabulable } from "#lib/ui/attachments/tabulable.js";
-  import { ICONO } from "#lib/ui/icons.js";
+  import { COLOR_ADVERTENCIA, ICONO } from "#lib/ui/icons.js";
   import ui from "#lib/ui/state.svelte.js";
   import AlturaAnimada from "../AlturaAnimada.svelte";
   import Aviso from "../Aviso.svelte";
@@ -73,8 +73,7 @@
       icono: AlertCircle,
       animacion: { nombre: "alert-circle" },
       etiqueta: "Sincronizar progreso: requiere atención",
-      // Los mismos colores que el aviso de advertencia del panel.
-      clase: "fill-yellow-300 text-yellow-950",
+      clase: COLOR_ADVERTENCIA,
     },
   };
 
@@ -130,7 +129,7 @@
 <PanelPopover
   etiqueta={boton.etiqueta}
   titulo="Sincronizar progreso"
-  icono={boton.icono}
+  iconoBoton={boton.icono}
   iconoTitulo={CloudUpload}
   claseIcono={boton.clase}
   animacion={boton.animacion}

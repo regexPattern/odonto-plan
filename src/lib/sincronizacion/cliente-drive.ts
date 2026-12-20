@@ -5,6 +5,14 @@ const NOMBRE_ARCHIVO = "progreso.json";
 const API = "https://www.googleapis.com/drive/v3/files";
 const SUBIDA = "https://www.googleapis.com/upload/drive/v3/files";
 
+const esErrorPasajero = (status: number) => status === 403 || status === 429 || status >= 500;
+
+function asegurarOk(respuesta: Response) {
+  if (respuesta.ok) return;
+  if (esErrorPasajero(respuesta.status)) throw new ErrorRemoto("error-pasajero");
+  throw new Error(`Google Drive HTTP ${respuesta.status}`);
+}
+
 export function crearRemotoDrive({ fetch }: ConFetch): Remoto {
   let id: string | null = null;
 
@@ -24,16 +32,14 @@ export function crearRemotoDrive({ fetch }: ConFetch): Remoto {
   }
 
   async function json<T>(respuesta: Response): Promise<T> {
-    // 403 por cuota, 429 y 5xx son pasajeros: se reintenta como sin conexión.
-    if (!respuesta.ok) throw new ErrorRemoto("sin-conexion");
+    asegurarOk(respuesta);
     try {
       return (await respuesta.json()) as T;
     } catch {
-      throw new ErrorRemoto("sin-conexion");
+      throw new ErrorRemoto("error-pasajero");
     }
   }
 
-  /** El archivo de progreso, o `null`. Si dos dispositivos lo crearon a la vez, vale el más viejo. */
   async function buscar(token: string): Promise<{ id: string; version: string } | null> {
     const parametros = new URLSearchParams({
       spaces: "appDataFolder",
@@ -61,11 +67,11 @@ export function crearRemotoDrive({ fetch }: ConFetch): Remoto {
             id = null;
             return null;
           }
-          if (!respuesta.ok) throw new ErrorRemoto("sin-conexion");
+          asegurarOk(respuesta);
           try {
             return await respuesta.text();
           } catch {
-            throw new ErrorRemoto("sin-conexion");
+            throw new ErrorRemoto("error-pasajero");
           }
         },
       };
@@ -75,13 +81,10 @@ export function crearRemotoDrive({ fetch }: ConFetch): Remoto {
       if (id !== null) {
         const respuesta = await pedir(token, `${SUBIDA}/${id}?uploadType=media&fields=id,version`, {
           method: "PATCH",
-          // Que la subida termine aunque se cierre o se congele la pestaña (el archivo es chico,
-          // muy por debajo del límite de 64 KiB de `keepalive`).
           keepalive: true,
           headers: { "Content-Type": "application/json; charset=UTF-8" },
           body: contenido,
         });
-        // El estudiante borró los datos de la app desde Google Drive: se crea de nuevo.
         if (respuesta.status !== 404) return (await json<{ version: string }>(respuesta)).version;
         id = null;
       }
