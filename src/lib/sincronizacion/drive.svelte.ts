@@ -6,8 +6,8 @@ import {
   type EstadoSincronizacion,
   estaActiva,
   type Instantanea,
-  type PuntoDeEstado,
-  puntoDeEstado,
+  type IndicadorDeEstado,
+  indicadorDeEstado,
 } from "./estado.js";
 import { crearMotorDeSincronizacion, type Motor } from "./motor.js";
 import { normalizarRegistro } from "./registro.js";
@@ -80,8 +80,8 @@ export class ConexionDrive {
     return estaActiva(tipo);
   }
 
-  get punto(): PuntoDeEstado | null {
-    return puntoDeEstado(this.estado.tipo);
+  get indicador(): IndicadorDeEstado | null {
+    return indicadorDeEstado(this.estado.tipo);
   }
 
   get avisoVisible(): AvisoDrive | null {

@@ -10,14 +10,16 @@
   type Props = {
     etiqueta: string;
     titulo: string;
+    /** El del botón; el título usa `iconoTitulo` si lo hay. */
     icono: WithIconComponent;
+    iconoTitulo?: WithIconComponent;
+    claseIcono?: string;
     animacion: { nombre: string; preset?: string };
     open?: boolean;
     onOpenChange?: (open: boolean) => void;
     align?: "start" | "center" | "end";
     class?: string;
     adjunto?: Attachment<HTMLElement>;
-    indicador?: Snippet;
     children: Snippet;
   };
 
@@ -25,13 +27,14 @@
     etiqueta,
     titulo,
     icono: Icono,
+    iconoTitulo: IconoTitulo = Icono,
+    claseIcono,
     animacion,
     open = $bindable(false),
     onOpenChange,
     align = "center",
     class: clase = "w-72 max-w-[calc(100vw-1rem)] p-3 text-sm",
     adjunto,
-    indicador,
     children,
   }: Props = $props();
 
@@ -39,15 +42,13 @@
 </script>
 
 <Popover.Root bind:open {onOpenChange}>
-  <Popover.Trigger
-    class="boton-herramienta wm-trigger relative"
-    aria-label={etiqueta}
-    title={etiqueta}
-  >
-    <span class="flex shrink-0" {@attach animar(animacion.nombre, animacion.preset)}
-      ><Icono {...ICONO.control} /></span
-    >
-    {@render indicador?.()}
+  <Popover.Trigger class="boton-herramienta wm-trigger" aria-label={etiqueta} title={etiqueta}>
+    <!-- Al cambiar el ícono se recrea el span, para que la animación se enganche al ícono nuevo. -->
+    {#key animacion.nombre}
+      <span class="flex shrink-0" {@attach animar(animacion.nombre, animacion.preset)}
+        ><Icono {...ICONO.control} class={claseIcono} /></span
+      >
+    {/key}
   </Popover.Trigger>
   <Popover.Portal>
     <Popover.Content
@@ -66,7 +67,7 @@
         <X {...ICONO.titulo} aria-hidden="true" />
       </Popover.Close>
       <h2 id={idTitulo} class="flex items-center gap-2 text-base font-medium sm:text-xl">
-        <Icono {...ICONO.titulo} aria-hidden="true" class="shrink-0 text-link-fuerte" />
+        <IconoTitulo {...ICONO.titulo} aria-hidden="true" class="shrink-0 text-link-fuerte" />
         {titulo}
       </h2>
       {@render children()}

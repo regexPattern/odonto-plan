@@ -32,9 +32,9 @@ export const estaPausada = (tipo: TipoEstado) => PAUSADOS.has(tipo);
 
 export const estaActiva = (tipo: Exclude<TipoEstado, "iniciando">) => !SIN_SESION.has(tipo);
 
-export type PuntoDeEstado = "sin-conexion" | "atencion";
+export type IndicadorDeEstado = "sin-conexion" | "atencion";
 
-const PUNTO_POR_ESTADO: Record<TipoEstado, PuntoDeEstado | null> = {
+const INDICADOR_POR_ESTADO: Record<TipoEstado, IndicadorDeEstado | null> = {
   iniciando: null,
   "no-conectado": null,
   sincronizado: null,
@@ -46,4 +46,5 @@ const PUNTO_POR_ESTADO: Record<TipoEstado, PuntoDeEstado | null> = {
   "archivo-ilegible": "atencion",
 };
 
-export const puntoDeEstado = (tipo: TipoEstado): PuntoDeEstado | null => PUNTO_POR_ESTADO[tipo];
+export const indicadorDeEstado = (tipo: TipoEstado): IndicadorDeEstado | null =>
+  INDICADOR_POR_ESTADO[tipo];

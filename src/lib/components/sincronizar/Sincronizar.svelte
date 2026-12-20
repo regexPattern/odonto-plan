@@ -1,6 +1,9 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
+  import type { WithIconComponent } from "@withicons/svelte";
+  import AlertCircle from "@withicons/svelte/kawaii/icons/alert-circle";
+  import CloudOff from "@withicons/svelte/kawaii/icons/cloud-off";
   import CloudUpload from "@withicons/svelte/kawaii/icons/cloud-upload";
   import FileDown from "@withicons/svelte/kawaii/icons/file-down";
   import FileUp from "@withicons/svelte/kawaii/icons/file-up";
@@ -9,7 +12,7 @@
   import { onMount } from "svelte";
   import { PREFIJO_FRAGMENTO } from "#lib/sincronizacion/codigo.js";
   import { ConexionDrive } from "#lib/sincronizacion/drive.svelte.js";
-  import type { PuntoDeEstado } from "#lib/sincronizacion/estado.js";
+  import type { IndicadorDeEstado } from "#lib/sincronizacion/estado.js";
   import { SincronizacionManual, type Seccion } from "#lib/sincronizacion/manual.svelte.js";
   import { MARCA_DRIVE } from "#lib/sincronizacion/sesion.js";
   import { seguirTeclado } from "#lib/ui/attachments/seguir-teclado.js";
@@ -33,13 +36,34 @@
     { valor: "recibir", nombre: "Recibir", icono: FileDown },
   ];
 
-  // Diseño provisorio: el definitivo se prototipa aparte.
-  const PUNTOS: Record<PuntoDeEstado, { clase: string; etiqueta: string }> = {
-    "sin-conexion": { clase: "bg-zinc-400 dark:bg-zinc-500", etiqueta: "sin conexión" },
-    atencion: { clase: "bg-amber-500 dark:bg-amber-400", etiqueta: "requiere atención" },
+  type Boton = {
+    icono: WithIconComponent;
+    animacion: { nombre: string; preset?: string };
+    etiqueta: string;
+    clase?: string;
   };
 
-  const punto = $derived(drive.punto && PUNTOS[drive.punto]);
+  const BOTONES: Record<IndicadorDeEstado | "normal", Boton> = {
+    normal: {
+      icono: CloudUpload,
+      animacion: { nombre: "cloud-upload", preset: "rise" },
+      etiqueta: "Sincronizar progreso",
+    },
+    "sin-conexion": {
+      icono: CloudOff,
+      animacion: { nombre: "cloud-off" },
+      etiqueta: "Sincronizar progreso: sin conexión",
+    },
+    atencion: {
+      icono: AlertCircle,
+      animacion: { nombre: "alert-circle" },
+      etiqueta: "Sincronizar progreso: requiere atención",
+      // Los mismos colores que el aviso de advertencia del panel.
+      clase: "fill-yellow-300 text-yellow-950",
+    },
+  };
+
+  const boton = $derived(BOTONES[drive.indicador ?? "normal"]);
 
   const LISTA = "grid grid-cols-2 gap-1.5 border border-borde p-1.5";
   const PESTANIA =
@@ -88,24 +112,16 @@
   });
 </script>
 
-{#snippet indicador()}
-  {#if punto}
-    <span
-      aria-hidden="true"
-      class="pointer-events-none absolute top-1.5 right-1.5 size-2.5 rounded-full ring-2 ring-(--superficie-base) {punto.clase}"
-    ></span>
-  {/if}
-{/snippet}
-
 <PanelPopover
-  etiqueta={punto ? `Sincronizar progreso: ${punto.etiqueta}` : "Sincronizar progreso"}
+  etiqueta={boton.etiqueta}
   titulo="Sincronizar progreso"
-  icono={CloudUpload}
-  animacion={{ nombre: "cloud-upload", preset: "rise" }}
+  icono={boton.icono}
+  iconoTitulo={CloudUpload}
+  claseIcono={boton.clase}
+  animacion={boton.animacion}
   bind:open={ui.sincronizarAbierto}
   onOpenChange={alCambiarAbierto}
   adjunto={seguirTeclado}
-  {indicador}
   class="max-h-(--bits-popover-content-available-height) w-[calc(100vw-1rem)] max-w-md [scrollbar-width:none] overflow-y-auto overscroll-contain p-4 text-base [&::-webkit-scrollbar]:hidden"
 >
   <Tabs.Root
