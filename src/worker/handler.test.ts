@@ -24,6 +24,8 @@ class GoogleFalso {
   verificadoresRecibidos: string[] = [];
   desafioEsperado: string | null = null;
   incluirIdToken = true;
+  perfilEnIdToken = true;
+  userinfoCaido = false;
   caido = false;
   scopes = "openid email profile https://www.googleapis.com/auth/drive.appdata";
   cuenta = {
@@ -60,7 +62,14 @@ class GoogleFalso {
         token_type: "Bearer",
         ...(form.get("grant_type") === "authorization_code" ? { refresh_token: refresh } : {}),
         ...(this.incluirIdToken
-          ? { id_token: idToken({ aud: env.GOOGLE_CLIENT_ID, ...this.cuenta }) }
+          ? {
+              id_token: idToken({
+                aud: env.GOOGLE_CLIENT_ID,
+                ...(this.perfilEnIdToken
+                  ? this.cuenta
+                  : { sub: this.cuenta.sub, email: this.cuenta.email }),
+              }),
+            }
           : {}),
       });
     }
@@ -71,6 +80,7 @@ class GoogleFalso {
       return new Response(null, { status: 200 });
     }
     if (url === "https://openidconnect.googleapis.com/v1/userinfo") {
+      if (this.userinfoCaido) return new Response("", { status: 503 });
       return Response.json(this.cuenta);
     }
     return new Response("", { status: 404 });
@@ -249,6 +259,44 @@ describe("crearHandler", () => {
       nombre: "Carlos Castillo",
       email: "carlos@example.com",
       foto: "https://lh3.googleusercontent.com/carlos",
+    });
+  });
+
+  it("token completa el nombre y la foto con userinfo si el id_token no los trae", async () => {
+    const google = new GoogleFalso();
+    const pedir = crear(google);
+    const { sesion } = await conectar(pedir, google);
+    google.perfilEnIdToken = false;
+
+    const respuesta = await pedir("/api/token", {
+      headers: { Cookie: `drive_session=${sesion}` },
+    });
+
+    expect((await respuesta.json()).cuenta).toEqual({
+      id: "google-sub-1",
+      nombre: "Carlos Castillo",
+      email: "carlos@example.com",
+      foto: "https://lh3.googleusercontent.com/carlos",
+    });
+  });
+
+  it("token usa la cuenta del id_token sin foto si userinfo falla", async () => {
+    const google = new GoogleFalso();
+    const pedir = crear(google);
+    const { sesion } = await conectar(pedir, google);
+    google.perfilEnIdToken = false;
+    google.userinfoCaido = true;
+
+    const respuesta = await pedir("/api/token", {
+      headers: { Cookie: `drive_session=${sesion}` },
+    });
+
+    expect(respuesta.status).toBe(200);
+    expect((await respuesta.json()).cuenta).toEqual({
+      id: "google-sub-1",
+      nombre: "",
+      email: "carlos@example.com",
+      foto: null,
     });
   });
 

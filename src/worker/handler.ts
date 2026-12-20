@@ -242,12 +242,13 @@ export function crearHandler({ fetch }: Dependencias) {
         if (!ok && cuerpo.error === "invalid_grant") return cerrada();
         if (!ok || typeof cuerpo.access_token !== "string") return json({ estado: "error" }, 502);
         let claims = claimsSinVerificarFirma(cuerpo.id_token, env);
-        if (!claims) {
+        // Al renovar con el refresh token, Google suele omitir name y picture del id_token.
+        if (!claims || typeof claims.name !== "string" || typeof claims.picture !== "string") {
           const info = await fetch(USERINFO, {
             headers: { Authorization: `Bearer ${cuerpo.access_token}` },
-          });
-          if (!info.ok) return json({ estado: "error" }, 502);
-          claims = (await info.json()) as Record<string, unknown>;
+          }).catch(() => null);
+          if (info?.ok) claims = { ...claims, ...((await info.json()) as Record<string, unknown>) };
+          else if (!claims) return json({ estado: "error" }, 502);
         }
         const refreshActual =
           typeof cuerpo.refresh_token === "string" ? cuerpo.refresh_token : refresh;
