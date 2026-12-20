@@ -1,5 +1,6 @@
 <script lang="ts">
   import CheckCircle from "@withicons/svelte/kawaii/icons/check-circle";
+  import CloudOff from "@withicons/svelte/kawaii/icons/cloud-off";
   import Loader from "@withicons/svelte/kawaii/icons/loader";
   import LogIn from "@withicons/svelte/kawaii/icons/log-in";
   import LogOut from "@withicons/svelte/kawaii/icons/log-out";
@@ -34,6 +35,9 @@
     "mt-4 flex w-full cursor-pointer items-center justify-center gap-1.5 border px-3 py-2 text-sm font-medium transition-[filter] hover:brightness-110 disabled:cursor-default disabled:opacity-60";
 
   const aviso = $derived(drive.avisoVisible ? AVISOS[drive.avisoVisible] : null);
+
+  // Sin conexión la foto de Google no carga: se muestra el ícono genérico en su lugar.
+  let fotoRota = $state<string | null>(null);
 
   /** Separa la primera oración, que va en negrita, del resto. */
   function enOraciones(texto: string) {
@@ -74,11 +78,12 @@
     {#if drive.cuenta}
       {@const { nombre, email, foto } = drive.cuenta}
       <div class="flex items-center gap-3 border border-borde p-3">
-        {#if foto}
+        {#if foto && foto !== fotoRota}
           <img
             src={foto}
             alt=""
             referrerpolicy="no-referrer"
+            onerror={() => (fotoRota = foto)}
             class="size-10 shrink-0 rounded-full bg-campo"
           />
         {:else}
@@ -113,8 +118,12 @@
         detalle="{materias} de forma distinta en este dispositivo y en Google Drive. La sincronización quedó pausada para no perder ningún cambio."
       />
     {:else if drive.estado.tipo === "sin-conexion"}
-      <p role="status" class="mt-3 text-sm text-texto-suave">
-        Sin conexión. Tus cambios quedan guardados en este dispositivo.
+      <p role="status" class="mt-3 flex gap-1.5 text-sm text-texto-suave">
+        <CloudOff {...ICONO.texto} aria-hidden="true" class="mt-0.5 shrink-0" />
+        <span>
+          <strong class="font-medium text-texto">Sin conexión.</strong> Tus cambios están guardados en
+          este dispositivo y se van a subir cuando vuelvas a tener internet.
+        </span>
       </p>
     {:else if drive.estado.tipo === "formato-nuevo"}
       <Advertencia

@@ -10,6 +10,7 @@
   import { onMount } from "svelte";
   import { PREFIJO_FRAGMENTO } from "#lib/sincronizacion/codigo.js";
   import { ConexionDrive } from "#lib/sincronizacion/drive.svelte.js";
+  import type { PuntoDeEstado } from "#lib/sincronizacion/estado.js";
   import { SincronizacionManual, type Seccion } from "#lib/sincronizacion/manual.svelte.js";
   import { MARCA_DRIVE } from "#lib/sincronizacion/sesion.js";
   import { seguirTeclado } from "#lib/ui/attachments/seguir-teclado.js";
@@ -31,6 +32,14 @@
     { valor: "enviar", nombre: "Enviar", icono: FileUp },
     { valor: "recibir", nombre: "Recibir", icono: FileDown },
   ];
+
+  // Diseño provisorio: el definitivo se prototipa aparte.
+  const PUNTOS: Record<PuntoDeEstado, { clase: string; etiqueta: string }> = {
+    "sin-conexion": { clase: "bg-zinc-400 dark:bg-zinc-500", etiqueta: "sin conexión" },
+    atencion: { clase: "bg-amber-500 dark:bg-amber-400", etiqueta: "requiere atención" },
+  };
+
+  const punto = $derived(drive.punto && PUNTOS[drive.punto]);
 
   const LISTA = "grid grid-cols-2 gap-1.5 border border-borde p-1.5";
   const PESTANIA =
@@ -79,14 +88,24 @@
   });
 </script>
 
+{#snippet indicador()}
+  {#if punto}
+    <span
+      aria-hidden="true"
+      class="pointer-events-none absolute top-1.5 right-1.5 size-2.5 rounded-full ring-2 ring-(--superficie-base) {punto.clase}"
+    ></span>
+  {/if}
+{/snippet}
+
 <PanelPopover
-  etiqueta="Sincronizar progreso"
+  etiqueta={punto ? `Sincronizar progreso: ${punto.etiqueta}` : "Sincronizar progreso"}
   titulo="Sincronizar progreso"
   icono={CloudUpload}
   animacion={{ nombre: "cloud-upload", preset: "rise" }}
   bind:open={ui.sincronizarAbierto}
   onOpenChange={alCambiarAbierto}
   adjunto={seguirTeclado}
+  {indicador}
   class="max-h-(--bits-popover-content-available-height) w-[calc(100vw-1rem)] max-w-md [scrollbar-width:none] overflow-y-auto overscroll-contain p-4 text-base [&::-webkit-scrollbar]:hidden"
 >
   <Tabs.Root

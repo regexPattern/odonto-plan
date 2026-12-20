@@ -100,11 +100,16 @@ class FuenteDeTokensFalsa implements FuenteDeTokens {
   cuenta: Cuenta = CARLOS;
   token = "token-1";
   tokenAlRenovar: string | null = null;
+  /** Como la fuente real sin red: sirve el token que tiene en memoria, pero no puede pedir otro. */
+  sinRed = false;
   pedidos = 0;
   desconexiones = 0;
   #enMemoria: string | null = null;
 
   #sesion(): SesionDrive {
+    if (this.sinRed && (this.estado !== "conectado" || this.#enMemoria === null)) {
+      return { estado: "error-pasajero" };
+    }
     if (this.estado !== "conectado") {
       this.#enMemoria = null;
       return { estado: this.estado };
@@ -126,7 +131,7 @@ class FuenteDeTokensFalsa implements FuenteDeTokens {
   }
 
   async desconectar() {
-    if (this.estado === "error-pasajero") return false;
+    if (this.sinRed || this.estado === "error-pasajero") return false;
     this.desconexiones++;
     this.#enMemoria = null;
     this.estado = "no-conectado";
@@ -218,8 +223,18 @@ function crearDispositivo(
   progreso.cargar();
   const eventos: EventoMotor[] = [];
 
+  // La red de este dispositivo: cortarla no afecta a los demás que comparten el Drive falso.
+  const red = { cortada: false, pedidos: 0 };
+  const conRed =
+    <A extends unknown[], R>(fn: (...args: A) => Promise<R>) =>
+    async (...args: A): Promise<R> => {
+      red.pedidos++;
+      if (red.cortada) throw new ErrorRemoto("sin-conexion");
+      return fn(...args);
+    };
+
   const motor = crearMotorDeSincronizacion({
-    remoto: drive.remoto,
+    remoto: { leer: conRed(drive.remoto.leer), escribir: conRed(drive.remoto.escribir) },
     progreso,
     almacenamiento: local.almacenamientoSincronizacion,
     fuenteDeTokens: fuente,
@@ -243,9 +258,22 @@ function crearDispositivo(
     get registro() {
       return local.registro;
     },
+    get pedidosADrive() {
+      return red.pedidos;
+    },
+    cortarLaRed() {
+      red.cortada = true;
+      fuente.sinRed = true;
+    },
+    /** Vuelve la red sin avisarle al motor, como cuando el evento `online` no llega. */
+    volverLaRed() {
+      red.cortada = false;
+      fuente.sinRed = false;
+    },
     abrir: () => motor.alAbrirLaPagina(),
     volver: () => motor.alVolverALaPestana(),
     ocultar: () => motor.alOcultarseLaPestana(),
+    recuperarLaConexion: () => motor.alRecuperarLaConexion(),
     aprobar: (indice: number, calificacion: number) =>
       progreso.cambiarCalificacion(CBC[indice].codigo, calificacion),
     quitarAprobacion: (indice: number) => progreso.cambiarCalificacion(CBC[indice].codigo, null),
@@ -634,6 +662,124 @@ describe("mantenerse al día entre dispositivos", () => {
     await compu.abrir();
 
     expect(drive.materias).toEqual(aprobadas([0, 8]));
+    expect(compu.estado).toEqual({ tipo: "sincronizado" });
+  });
+});
+
+describe("sin conexión", () => {
+  it("un cambio sin conexión queda pendiente en el dispositivo y se sube al recuperar la conexión", async () => {
+    const { drive, compu, celular } = await dosDispositivosSincronizados(aprobadas([0, 7]));
+
+    compu.cortarLaRed();
+    compu.aprobar(1, 9);
+    await compu.esperar(DEBOUNCE_SUBIDA_MS);
+
+    expect(compu.estado).toEqual({ tipo: "sin-conexion" });
+    expect(compu.motor.actual().cuenta).toEqual(CARLOS);
+    expect(compu.materias).toEqual(aprobadas([0, 7], [1, 9]));
+    expect(compu.registro?.cambiosPendientes).toBe(true);
+    expect(drive.materias).toEqual(aprobadas([0, 7]));
+
+    compu.volverLaRed();
+    await compu.recuperarLaConexion();
+
+    expect(drive.materias).toEqual(aprobadas([0, 7], [1, 9]));
+    expect(compu.estado).toEqual({ tipo: "sincronizado" });
+    expect(compu.registro?.cambiosPendientes).toBe(false);
+    await celular.volver();
+    expect(celular.materias).toEqual(aprobadas([0, 7], [1, 9]));
+  });
+
+  it("los cambios pendientes y la cuenta sincronizada sobreviven a una recarga sin conexión", async () => {
+    const { drive, compu } = await dosDispositivosSincronizados(aprobadas([0, 7]));
+    compu.cortarLaRed();
+    compu.aprobar(1, 9);
+    await compu.ocultar();
+    compu.motor.detener();
+
+    const recargada = crearDispositivo(drive, { local: compu.local });
+    recargada.cortarLaRed();
+    await recargada.abrir();
+
+    expect(recargada.estado).toEqual({ tipo: "sin-conexion" });
+    expect(recargada.motor.actual().cuenta).toEqual(CARLOS);
+    expect(recargada.materias).toEqual(aprobadas([0, 7], [1, 9]));
+    expect(drive.materias).toEqual(aprobadas([0, 7]));
+
+    recargada.volverLaRed();
+    await recargada.recuperarLaConexion();
+
+    expect(drive.materias).toEqual(aprobadas([0, 7], [1, 9]));
+    expect(recargada.estado).toEqual({ tipo: "sincronizado" });
+  });
+
+  it("no reintenta con temporizador: sin un momento de sincronización no vuelve a consultar Google Drive", async () => {
+    const { drive, compu } = await dosDispositivosSincronizados(aprobadas([0, 7]));
+    compu.cortarLaRed();
+    compu.aprobar(1, 9);
+    await compu.esperar(DEBOUNCE_SUBIDA_MS);
+    const pedidosTrasFallar = compu.pedidosADrive;
+
+    await compu.esperar(60 * 60 * 1000);
+    compu.volverLaRed();
+    await compu.esperar(60 * 60 * 1000);
+
+    expect(compu.pedidosADrive).toBe(pedidosTrasFallar);
+    expect(drive.materias).toEqual(aprobadas([0, 7]));
+    expect(compu.estado).toEqual({ tipo: "sin-conexion" });
+  });
+
+  it("al recuperar la conexión sin nada pendiente ni una sincronización fallida no consulta Google Drive", async () => {
+    const { compu } = await dosDispositivosSincronizados();
+    const pedidosAntes = compu.pedidosADrive;
+
+    await compu.recuperarLaConexion();
+
+    expect(compu.pedidosADrive).toBe(pedidosAntes);
+    expect(compu.estado).toEqual({ tipo: "sincronizado" });
+  });
+
+  it("al recuperar la conexión tras una sincronización fallida baja lo último de Google Drive", async () => {
+    const { compu, celular } = await dosDispositivosSincronizados(aprobadas([0, 7]));
+    celular.cortarLaRed();
+    await celular.volver();
+    expect(celular.estado).toEqual({ tipo: "sin-conexion" });
+
+    compu.aprobar(1, 9);
+    await compu.esperar(DEBOUNCE_SUBIDA_MS);
+    celular.volverLaRed();
+    await celular.recuperarLaConexion();
+
+    expect(celular.materias).toEqual(aprobadas([0, 7], [1, 9]));
+    expect(celular.estado).toEqual({ tipo: "sincronizado" });
+  });
+
+  type Dispositivo = ReturnType<typeof crearDispositivo>;
+
+  it.each<
+    [momento: string, sincronizar: (d: Dispositivo) => Promise<void>, esperado: MateriaAprobada[]]
+  >([
+    ["al volver a la pestaña", (d) => d.volver(), aprobadas([0, 7], [1, 9])],
+    ["al ocultarse la pestaña", (d) => d.ocultar(), aprobadas([0, 7], [1, 9])],
+    ["al recuperar la conexión", (d) => d.recuperarLaConexion(), aprobadas([0, 7], [1, 9])],
+    [
+      "con el próximo cambio",
+      (d) => {
+        d.aprobar(2, 8);
+        return d.esperar(DEBOUNCE_SUBIDA_MS);
+      },
+      aprobadas([0, 7], [1, 9], [2, 8]),
+    ],
+  ])("los cambios hechos sin conexión se suben %s", async (_, sincronizar, esperado) => {
+    const { drive, compu } = await dosDispositivosSincronizados(aprobadas([0, 7]));
+    compu.cortarLaRed();
+    compu.aprobar(1, 9);
+    await compu.esperar(DEBOUNCE_SUBIDA_MS);
+    compu.volverLaRed();
+
+    await sincronizar(compu);
+
+    expect(drive.materias).toEqual(esperado);
     expect(compu.estado).toEqual({ tipo: "sincronizado" });
   });
 });

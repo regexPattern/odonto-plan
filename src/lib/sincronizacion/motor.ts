@@ -293,6 +293,14 @@ export function crearMotorDeSincronizacion({
       });
     },
 
+    alRecuperarLaConexion: () =>
+      encolar(async () => {
+        if (enPausa()) return;
+        const fallo = instantanea.estado.tipo === "sin-conexion";
+        if (!fallo && !leerRegistro()?.cambiosPendientes) return;
+        await sincronizar();
+      }),
+
     desconectar: async (): Promise<boolean> => {
       let desconectado = false;
       await encolar(async () => {

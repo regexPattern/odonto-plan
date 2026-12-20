@@ -17,6 +17,8 @@
     align?: "start" | "center" | "end";
     class?: string;
     adjunto?: Attachment<HTMLElement>;
+    /** Se dibuja sobre la esquina superior derecha del botón. */
+    indicador?: Snippet;
     children: Snippet;
   };
 
@@ -30,6 +32,7 @@
     align = "center",
     class: clase = "w-72 max-w-[calc(100vw-1rem)] p-3 text-sm",
     adjunto,
+    indicador,
     children,
   }: Props = $props();
 
@@ -37,10 +40,15 @@
 </script>
 
 <Popover.Root bind:open {onOpenChange}>
-  <Popover.Trigger class="boton-herramienta wm-trigger" aria-label={etiqueta} title={etiqueta}>
+  <Popover.Trigger
+    class="boton-herramienta wm-trigger relative"
+    aria-label={etiqueta}
+    title={etiqueta}
+  >
     <span class="flex shrink-0" {@attach animar(animacion.nombre, animacion.preset)}
       ><Icono {...ICONO.control} /></span
     >
+    {@render indicador?.()}
   </Popover.Trigger>
   <Popover.Portal>
     <Popover.Content

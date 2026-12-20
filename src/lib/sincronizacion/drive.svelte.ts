@@ -2,7 +2,13 @@ import { registrarEvento, registrarPreferencias } from "#lib/analytics.js";
 import progreso from "#lib/progreso/state.svelte.js";
 import { borrar, CLAVES, guardarJson, leerJson } from "#lib/storage.js";
 import { crearRemotoDrive } from "./cliente-drive.js";
-import { type EstadoSincronizacion, estaActiva, type Instantanea } from "./estado.js";
+import {
+  type EstadoSincronizacion,
+  estaActiva,
+  type Instantanea,
+  type PuntoDeEstado,
+  puntoDeEstado,
+} from "./estado.js";
 import { crearMotorDeSincronizacion, type Motor } from "./motor.js";
 import { normalizarRegistro } from "./registro.js";
 import { type AvisoDrive, type Cuenta, fuenteDeTokens, leerAvisoDrive } from "./sesion.js";
@@ -74,6 +80,10 @@ export class ConexionDrive {
     return estaActiva(tipo);
   }
 
+  get punto(): PuntoDeEstado | null {
+    return puntoDeEstado(this.estado.tipo);
+  }
+
   get avisoVisible(): AvisoDrive | null {
     const tipo = this.estado.tipo;
     return tipo !== "iniciando" && !estaActiva(tipo) ? this.aviso : null;
@@ -85,9 +95,14 @@ export class ConexionDrive {
       if (document.visibilityState === "visible") void this.#motor.alVolverALaPestana();
       else if (document.visibilityState === "hidden") void this.#motor.alOcultarseLaPestana();
     };
+    // Solo como aviso para sincronizar: el estado sin conexión lo decide una request fallida, no
+    // `navigator.onLine`, que no detecta una red sin salida a internet.
+    const alRecuperarLaConexion = () => void this.#motor.alRecuperarLaConexion();
     document.addEventListener("visibilitychange", alCambiarVisibilidad);
+    window.addEventListener("online", alRecuperarLaConexion);
     return () => {
       document.removeEventListener("visibilitychange", alCambiarVisibilidad);
+      window.removeEventListener("online", alRecuperarLaConexion);
       this.#desuscribirMotor();
       this.#motor.detener();
     };
