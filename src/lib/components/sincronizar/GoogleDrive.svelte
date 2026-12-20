@@ -1,5 +1,4 @@
 <script lang="ts">
-  import AlertTriangle from "@withicons/svelte/duo/icons/alert-triangle";
   import CheckCircle from "@withicons/svelte/kawaii/icons/check-circle";
   import Loader from "@withicons/svelte/kawaii/icons/loader";
   import LogIn from "@withicons/svelte/kawaii/icons/log-in";
@@ -10,6 +9,7 @@
   import { type AvisoDrive, RUTAS_API } from "#lib/sincronizacion/sesion.js";
   import { NOMBRE_SITIO } from "#lib/site.js";
   import { ICONO } from "#lib/ui/icons.js";
+  import Advertencia from "./Advertencia.svelte";
 
   type Props = {
     drive: ConexionDrive;
@@ -34,6 +34,14 @@
     "mt-4 flex w-full cursor-pointer items-center justify-center gap-1.5 border px-3 py-2 text-sm font-medium transition-[filter] hover:brightness-110 disabled:cursor-default disabled:opacity-60";
 
   const aviso = $derived(drive.avisoVisible ? AVISOS[drive.avisoVisible] : null);
+
+  /** Separa la primera oración, que va en negrita, del resto. */
+  function enOraciones(texto: string) {
+    const fin = texto.indexOf(". ");
+    return fin === -1
+      ? { titulo: texto }
+      : { titulo: texto.slice(0, fin + 1), detalle: texto.slice(fin + 2) };
+  }
 </script>
 
 {#snippet conectar(texto: string)}
@@ -46,13 +54,6 @@
     <LogIn {...ICONO.texto} aria-hidden="true" class="shrink-0" />
     {texto}
   </a>
-{/snippet}
-
-{#snippet alerta(texto: string)}
-  <p role="alert" class="mt-3 flex gap-1.5 text-sm texto-aviso">
-    <AlertTriangle {...ICONO.texto} aria-hidden="true" class="mt-0.5 shrink-0" />
-    {texto}
-  </p>
 {/snippet}
 
 <div class="pt-4">
@@ -106,21 +107,25 @@
       </p>
     {:else if drive.estado.tipo === "conflicto"}
       {@const cantidad = drive.estado.conflictos.length}
-      {@render alerta(
-        `Hay un conflicto de sincronización: ${cantidad === 1 ? "1 materia cambió" : `${cantidad} materias cambiaron`} de forma distinta en este dispositivo y en Google Drive. La sincronización quedó pausada para no perder ningún cambio.`,
-      )}
+      {@const materias = cantidad === 1 ? "1 materia cambió" : `${cantidad} materias cambiaron`}
+      <Advertencia
+        titulo="Hay un conflicto de sincronización."
+        detalle="{materias} de forma distinta en este dispositivo y en Google Drive. La sincronización quedó pausada para no perder ningún cambio."
+      />
     {:else if drive.estado.tipo === "sin-conexion"}
       <p role="status" class="mt-3 text-sm text-texto-suave">
         Sin conexión. Tus cambios quedan guardados en este dispositivo.
       </p>
     {:else if drive.estado.tipo === "formato-nuevo"}
-      {@render alerta(
-        `Hay una versión nueva de ${NOMBRE_SITIO}. Recargá la página para seguir sincronizando.`,
-      )}
+      <Advertencia
+        titulo="Hay una versión nueva de {NOMBRE_SITIO}."
+        detalle="Recargá la página para seguir sincronizando."
+      />
     {:else if drive.estado.tipo === "archivo-ilegible"}
-      {@render alerta(
-        "No se pudo leer el archivo de progreso en Google Drive. La sincronización quedó pausada para no pisarlo.",
-      )}
+      <Advertencia
+        titulo="No se pudo leer el archivo de progreso en Google Drive."
+        detalle="La sincronización quedó pausada para no pisarlo."
+      />
     {/if}
 
     <button
@@ -135,7 +140,7 @@
   {/if}
 
   {#if drive.error || aviso?.alerta}
-    {@render alerta(drive.error ?? aviso?.texto ?? "")}
+    <Advertencia {...enOraciones(drive.error ?? aviso?.texto ?? "")} />
   {:else if aviso}
     <p role="status" class="mt-3 text-sm text-texto-suave">{aviso.texto}</p>
   {/if}

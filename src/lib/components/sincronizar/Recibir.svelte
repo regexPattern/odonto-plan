@@ -1,10 +1,10 @@
 <script lang="ts">
-  import AlertTriangle from "@withicons/svelte/duo/icons/alert-triangle";
   import Hash from "@withicons/svelte/kawaii/icons/hash";
   import History from "@withicons/svelte/kawaii/icons/history";
   import ThumbsUp from "@withicons/svelte/kawaii/icons/thumbs-up";
   import type { SincronizacionManual } from "#lib/sincronizacion/manual.svelte.js";
   import { ICONO } from "#lib/ui/icons.js";
+  import Advertencia from "./Advertencia.svelte";
   import { CLASE_CAMPO, CLASE_ENLACE } from "./styles.js";
 
   type Props = {
@@ -61,16 +61,12 @@
 </form>
 
 {#if sincronizacionAutomaticaActiva}
-  <div
-    class="mt-4 flex gap-2 border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-900 dark:text-amber-200"
-    role="note"
-  >
-    <AlertTriangle {...ICONO.texto} aria-hidden="true" class="mt-0.5 shrink-0 texto-aviso" />
-    <p>
-      Tenés Google Drive conectado: el progreso recibido reemplaza el de todos tus dispositivos
-      conectados.
-    </p>
-  </div>
+  <Advertencia
+    rol="note"
+    class="mt-4"
+    titulo="Tenés Google Drive conectado."
+    detalle="El progreso recibido reemplaza el de todos tus dispositivos conectados."
+  />
 {/if}
 
 {#if sincronizacion.confirmacion}
