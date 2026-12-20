@@ -10,7 +10,7 @@
     "run_worker_first": ["/api/*"],
   },
   // GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET y SESSION_COOKIE_KEY se cargan con `wrangler secret put`
-  // (en local, en `.dev.vars`). APP_ORIGIN solo hace falta en local, detrás del proxy de Vite.
+  // (en local, en `.env`). APP_ORIGIN solo hace falta en local, detrás del proxy de Vite.
   "routes": [
     {
       "pattern": "odonto-plan.carlosecp.com",

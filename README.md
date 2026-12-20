@@ -22,7 +22,9 @@ Para probarla en local se corren el Worker y la app juntos. Vite manda `/api` al
 
 1. En Google Cloud, en el cliente OAuth "Aplicación web", agregá la URI de redirección
    `http://localhost:5173/api/callback`.
-2. Creá `.dev.vars` junto a `wrangler.jsonc` (está en `.gitignore`, nunca se commitea):
+2. Agregá estas variables a `.env`, junto a `wrangler.jsonc`. Vite y Wrangler usan ese
+   archivo en local. Está en `.gitignore`. Si ya usabas `.dev.vars`, mové sus variables
+   a `.env` y retiralo para que Wrangler lea el archivo compartido.
 
    ```sh
    GOOGLE_CLIENT_ID=...
