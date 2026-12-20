@@ -1,7 +1,6 @@
 <script lang="ts">
   import CheckCircle from "@withicons/svelte/kawaii/icons/check-circle";
   import CloudOff from "@withicons/svelte/kawaii/icons/cloud-off";
-  import History from "@withicons/svelte/kawaii/icons/history";
   import Loader from "@withicons/svelte/kawaii/icons/loader";
   import LogIn from "@withicons/svelte/kawaii/icons/log-in";
   import LogOut from "@withicons/svelte/kawaii/icons/log-out";
@@ -12,13 +11,9 @@
   import { NOMBRE_SITIO } from "#lib/site.js";
   import { ICONO } from "#lib/ui/icons.js";
   import Aviso from "../Aviso.svelte";
+  import Conflicto from "./Conflicto.svelte";
 
-  type Props = {
-    drive: ConexionDrive;
-    abrirConflicto: () => void;
-  };
-
-  let { drive, abrirConflicto }: Props = $props();
+  let { drive }: { drive: ConexionDrive } = $props();
 
   const AVISOS: Record<AvisoDrive, { texto: string; alerta: boolean }> = {
     error: { texto: "No se pudo conectar con Google Drive. Probá de nuevo.", alerta: true },
@@ -40,7 +35,6 @@
 
   let fotoRota = $state<string | null>(null);
   let estabaSinConexion = false;
-  let conflictoRevertido = $state(false);
 
   $effect(() => {
     const sinConexion = drive.estado.tipo === "sin-conexion";
@@ -50,15 +44,6 @@
     estabaSinConexion = sinConexion;
   });
 
-  $effect(() => {
-    if (drive.puedeRevertir || drive.estado.tipo === "conflicto" || !drive.activa) {
-      conflictoRevertido = false;
-    }
-  });
-
-  function revertir() {
-    conflictoRevertido = drive.revertirConflictoEnPanel();
-  }
 </script>
 
 {#snippet conectar(texto: string)}
@@ -129,13 +114,9 @@
       <Aviso
         tipo="advertencia"
         rol="alert"
-        texto="Hay un conflicto de sincronización. {materias} de forma distinta en este dispositivo y en Google Drive. La sincronización quedó pausada para no perder ningún cambio."
+        texto="Hay un conflicto de sincronización. {materias} de forma distinta en este dispositivo y en Google Drive. Elegí qué conservar: hasta entonces, la sincronización queda en pausa para no perder ningún cambio."
       />
-      <button
-        type="button"
-        class="{boton} border-borde-fuerte hover:bg-hover"
-        onclick={abrirConflicto}>Resolver conflicto</button
-      >
+      <Conflicto {drive} claseBoton={boton} />
     {:else if drive.estado.tipo === "sin-conexion"}
       <p role="status" class="mt-3 flex gap-1.5 text-sm text-texto-suave">
         <CloudOff {...ICONO.texto} aria-hidden="true" class="mt-0.5 shrink-0" />
@@ -156,20 +137,6 @@
         rol="alert"
         texto="No se pudo leer el archivo de progreso en Google Drive. La sincronización quedó pausada para no pisarlo."
       />
-    {/if}
-
-    {#if drive.puedeRevertir && drive.estado.tipo !== "conflicto"}
-      <Aviso
-        tipo="informacion"
-        rol="note"
-        texto="Podés revertir el último conflicto. Se recuperarán las opciones que descartaste; si recargás la página, perdés esa opción."
-      />
-      <button type="button" class="{boton} border-borde-fuerte hover:bg-hover" onclick={revertir}>
-        <History {...ICONO.texto} aria-hidden="true" class="shrink-0" />
-        Revertir
-      </button>
-    {:else if conflictoRevertido && !drive.error && !drive.puedeRevertir && drive.estado.tipo !== "conflicto"}
-      <Aviso tipo="informacion" rol="status" texto="Se revirtió la resolución del conflicto." />
     {/if}
 
     <button

@@ -897,23 +897,6 @@ it("pausa todo intercambio y aplica juntas las elecciones con los cambios de la 
   expect(celular.eventos.at(-1)).toEqual({ tipo: "conflicto-resuelto", dispositivo: 1, drive: 1 });
 });
 
-it("revertir restaura las materias elegidas sin borrar cambios posteriores y dura una visita", async () => {
-  const drive = new DriveFalso();
-  drive.plantarMaterias(aprobadas([0, 7]));
-  const celular = crearDispositivo(drive, { materias: aprobadas([0, 9]) });
-  await celular.abrir();
-  celular.motor.resolverConflicto({ [CBC[0].codigo]: "drive" });
-  await celular.motor.esperar();
-  expect(celular.materias).toEqual(aprobadas([0, 7]));
-  expect(crearDispositivo(drive, { local: celular.local }).motor.puedeRevertir()).toBe(false);
-  celular.aprobar(1, 8);
-  expect(celular.motor.revertirConflicto()).toBeNull();
-  await celular.motor.esperar();
-  expect(celular.motor.puedeRevertir()).toBe(false);
-  expect(drive.materias).toEqual(expect.arrayContaining(aprobadas([0, 9], [1, 8])));
-  expect(celular.eventos.at(-1)).toEqual({ tipo: "conflicto-revertido" });
-});
-
 it("al volver a la pestaña reconoce la resolución de otra pestaña y reanuda las subidas", async () => {
   const drive = new DriveFalso();
   drive.plantarMaterias(aprobadas([0, 7]));
@@ -928,19 +911,6 @@ it("al volver a la pestaña reconoce la resolución de otra pestaña y reanuda l
   segunda.aprobar(1, 8);
   await segunda.ocultar();
   expect(drive.materias).toEqual(aprobadas([0, 7], [1, 8]));
-});
-
-it("Revertir recupera lo descartado de Google Drive y respeta una edición posterior", async () => {
-  const drive = new DriveFalso();
-  drive.plantarMaterias(aprobadas([0, 7], [1, 6]));
-  const celular = crearDispositivo(drive, { materias: aprobadas([0, 9], [1, 8]) });
-  await celular.abrir();
-  celular.motor.resolverConflicto({ [CBC[0].codigo]: "dispositivo", [CBC[1].codigo]: "drive" });
-  await celular.motor.esperar();
-  celular.aprobar(1, 10);
-  expect(celular.motor.revertirConflicto()).toBeNull();
-  await celular.motor.esperar();
-  expect(drive.materias).toEqual(expect.arrayContaining(aprobadas([0, 7], [1, 10])));
 });
 
 it("deja de pedir una elección si se igualan las calificaciones durante la pausa", async () => {
@@ -967,61 +937,4 @@ it("deja de pedir una elección si se igualan las calificaciones durante la paus
   expect(estados).toEqual(["sincronizado", "sincronizando", "sincronizado"]);
   expect(celular.estado.tipo).toBe("sincronizado");
   expect(drive.escrituras).toBe(0);
-});
-
-it("deja de ofrecer revertir y notifica a suscriptores si el estudiante edita la materia resuelta", async () => {
-  const drive = new DriveFalso();
-  drive.plantarMaterias(aprobadas([0, 7]));
-  const celular = crearDispositivo(drive, { materias: aprobadas([0, 9]) });
-  await celular.abrir();
-  celular.motor.resolverConflicto({ [CBC[0].codigo]: "drive" });
-  await celular.motor.esperar();
-  expect(celular.motor.puedeRevertir()).toBe(true);
-
-  const puedeRevertirNotificado: boolean[] = [];
-  celular.motor.suscribir(() => puedeRevertirNotificado.push(celular.motor.puedeRevertir()));
-  puedeRevertirNotificado.length = 0;
-
-  celular.aprobar(0, 10);
-
-  expect(celular.motor.puedeRevertir()).toBe(false);
-  expect(puedeRevertirNotificado).toEqual([false]);
-});
-
-it("deja de ofrecer revertir si otro dispositivo cambia la materia resuelta y se baja", async () => {
-  const { compu, celular } = await dosDispositivosSincronizados(aprobadas([0, 7]));
-  compu.aprobar(0, 8);
-  await compu.ocultar();
-  celular.aprobar(0, 9);
-  await celular.volver();
-  celular.motor.resolverConflicto({ [CBC[0].codigo]: "drive" });
-  await celular.motor.esperar();
-  expect(celular.motor.puedeRevertir()).toBe(true);
-
-  await compu.volver();
-  compu.aprobar(0, 10);
-  await compu.ocultar();
-  await celular.volver();
-
-  expect(celular.materias).toEqual(aprobadas([0, 10]));
-  expect(celular.motor.puedeRevertir()).toBe(false);
-});
-
-it("deja de ofrecer revertir si aparece un nuevo conflicto", async () => {
-  const { compu, celular } = await dosDispositivosSincronizados(aprobadas([0, 7], [1, 6]));
-  compu.aprobar(0, 8);
-  await compu.ocultar();
-  celular.aprobar(0, 9);
-  await celular.volver();
-  celular.motor.resolverConflicto({ [CBC[0].codigo]: "drive" });
-  await celular.motor.esperar();
-  expect(celular.motor.puedeRevertir()).toBe(true);
-
-  compu.aprobar(1, 10);
-  await compu.ocultar();
-  celular.aprobar(1, 5);
-  await celular.volver();
-
-  expect(celular.estado.tipo).toBe("conflicto");
-  expect(celular.motor.puedeRevertir()).toBe(false);
 });

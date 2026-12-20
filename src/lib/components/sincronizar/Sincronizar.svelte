@@ -22,24 +22,19 @@
   import AlturaAnimada from "../AlturaAnimada.svelte";
   import Aviso from "../Aviso.svelte";
   import PanelPopover from "../toolbar/PanelPopover.svelte";
-  import Conflicto from "./Conflicto.svelte";
   import Enviar from "./Enviar.svelte";
   import GoogleDrive from "./GoogleDrive.svelte";
   import GoogleDriveLogo from "./GoogleDriveLogo.svelte";
   import Recibir from "./Recibir.svelte";
 
   const drive = new ConexionDrive();
-  let conflictoAbierto = $state(false);
   let avisado = false;
-  function abrirConflicto() {
-    ui.sincronizarAbierto = false;
-    conflictoAbierto = true;
-  }
 
   $effect(() => {
     if (drive.estado.tipo === "conflicto" && !avisado) {
       avisado = true;
-      abrirConflicto();
+      pestana = "drive";
+      ui.sincronizarAbierto = true;
     }
   });
 
@@ -157,7 +152,7 @@
 
     <Tabs.Content value="drive" class="outline-none">
       <AlturaAnimada>
-        <GoogleDrive {drive} {abrirConflicto} />
+        <GoogleDrive {drive} />
       </AlturaAnimada>
     </Tabs.Content>
 
@@ -199,7 +194,3 @@
     </Tabs.Content>
   </Tabs.Root>
 </PanelPopover>
-
-{#if conflictoAbierto}
-  <Conflicto {drive} cerrar={() => (conflictoAbierto = false)} />
-{/if}

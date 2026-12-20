@@ -18,7 +18,6 @@ const leerRegistroLocal = () => normalizarRegistro(leerJson(CLAVES.sincronizacio
 
 export class ConexionDrive {
   #instantanea = $state.raw<Instantanea>({ estado: { tipo: "iniciando" }, cuenta: null });
-  puedeRevertir = $state(false);
   desconectando = $state(false);
   error = $state<string | null>(null);
   aviso = $state<AvisoDrive | null>(null);
@@ -72,8 +71,6 @@ export class ConexionDrive {
             dispositivo: evento.dispositivo,
             drive: evento.drive,
           });
-        } else if (evento.tipo === "conflicto-revertido") {
-          registrarEvento({ nombre: "drive-conflicto-revertido" });
         } else {
           registrarEvento({ nombre: `drive-${evento.tipo}`, materias: evento.materias });
         }
@@ -82,11 +79,6 @@ export class ConexionDrive {
 
     this.#desuscribirMotor = this.#motor.suscribir((instantanea) => {
       this.#instantanea = instantanea;
-      const puedeRevertirAntes = this.puedeRevertir;
-      this.puedeRevertir = this.#motor.puedeRevertir();
-      if (!puedeRevertirAntes && this.puedeRevertir) {
-        this.error = null;
-      }
       const tipo = instantanea.estado.tipo;
       if (tipo === "no-conectado") this.#foto.olvidar();
       else if (tipo !== "sin-conexion")
@@ -156,22 +148,6 @@ export class ConexionDrive {
 
   resolverConflicto(elecciones: Elecciones) {
     return this.#motor.resolverConflicto(elecciones);
-  }
-
-  revertirConflicto(): string | null {
-    const error = this.#motor.revertirConflicto();
-    if (error === null) this.error = null;
-    return error;
-  }
-
-  revertirConflictoEnPanel(): boolean {
-    this.error = null;
-    const error = this.#motor.revertirConflicto();
-    if (error !== null) {
-      this.error = error;
-      return false;
-    }
-    return true;
   }
 
   async desconectar() {

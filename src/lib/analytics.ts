@@ -18,7 +18,6 @@ type Evento =
   | { nombre: "drive-combinado"; materias: number }
   | { nombre: "drive-conflicto"; materias: number }
   | { nombre: "drive-conflicto-resuelto"; dispositivo: number; drive: number }
-  | { nombre: "drive-conflicto-revertido" }
   | { nombre: "drive-desconectado" }
   | { nombre: "enlace-social-clic"; red: "github" | "linkedin" };
 
