@@ -10,6 +10,8 @@
   import { agrandado, ICONO } from "#lib/ui/icons.js";
   import { esEscritorio, siguienteFrame } from "#lib/ui/screen.js";
   import ui from "#lib/ui/state.svelte.js";
+  import AlturaAnimada from "./AlturaAnimada.svelte";
+  import Aviso from "./Aviso.svelte";
 
   const flow = useSvelteFlow();
 
@@ -150,18 +152,18 @@
           ></span>
         </div>
       {/key}
-      <div class="relative h-4 text-xs text-texto-tenue" aria-hidden="true">
-        {#each MARCAS as marca (marca.posicion)}
-          <span class="absolute -translate-x-1/2" style:left={ubicacion(marca.posicion)}>
-            {marca.etiqueta}
-          </span>
-        {/each}
-      </div>
-      {#if error}
-        <p id="calificacion-error" role="alert" class="mt-2 text-sm texto-aviso">
-          {error}
-        </p>
-      {/if}
+      <AlturaAnimada>
+        <div class="relative h-4 text-xs text-texto-tenue" aria-hidden="true">
+          {#each MARCAS as marca (marca.posicion)}
+            <span class="absolute -translate-x-1/2" style:left={ubicacion(marca.posicion)}>
+              {marca.etiqueta}
+            </span>
+          {/each}
+        </div>
+        {#if error}
+          <Aviso id="calificacion-error" tipo="error" rol="alert" class="mt-2" texto={error} />
+        {/if}
+      </AlturaAnimada>
     </div>
   {/if}
 </div>

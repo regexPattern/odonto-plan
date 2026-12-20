@@ -68,14 +68,6 @@
   @apply flex size-10 items-center justify-center superficie text-texto transition-[color,background-color,border-color,opacity] enabled:hover:bg-hover aria-expanded:bg-seleccion sm:size-11;
 }
 
-@utility texto-aviso {
-  color: var(--color-amber-600);
-
-  @variant dark {
-    color: var(--color-amber-400);
-  }
-}
-
 .ayuda-destacada {
   --halo: color-mix(in oklab, var(--color-link-outline) 70%, black);
   animation: ayuda-halo 1.5s ease-out 2;

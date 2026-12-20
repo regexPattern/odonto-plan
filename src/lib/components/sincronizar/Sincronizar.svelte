@@ -5,7 +5,6 @@
   import FileDown from "@withicons/svelte/kawaii/icons/file-down";
   import FileUp from "@withicons/svelte/kawaii/icons/file-up";
   import QrCode from "@withicons/svelte/kawaii/icons/qr-code";
-  import InfoCircle from "@withicons/svelte/line/icons/info-circle";
   import { Tabs } from "bits-ui";
   import { onMount } from "svelte";
   import { PREFIJO_FRAGMENTO } from "#lib/sincronizacion/codigo.js";
@@ -17,8 +16,9 @@
   import { tabulable } from "#lib/ui/attachments/tabulable.js";
   import { ICONO } from "#lib/ui/icons.js";
   import ui from "#lib/ui/state.svelte.js";
+  import AlturaAnimada from "../AlturaAnimada.svelte";
+  import Aviso from "../Aviso.svelte";
   import PanelPopover from "../toolbar/PanelPopover.svelte";
-  import AlturaAnimada from "./AlturaAnimada.svelte";
   import Enviar from "./Enviar.svelte";
   import GoogleDrive from "./GoogleDrive.svelte";
   import GoogleDriveLogo from "./GoogleDriveLogo.svelte";
@@ -132,14 +132,12 @@
     </Tabs.Content>
 
     <Tabs.Content value="manual" class="outline-none">
-      <div class="mt-4 flex gap-2 text-sm text-texto-suave" role="note">
-        <InfoCircle {...ICONO.texto} aria-hidden="true" class="mt-0.5 shrink-0 text-link-fuerte" />
-        <p>
-          <strong class="font-medium text-texto">La sincronización es manual.</strong> Los cambios posteriores
-          no se actualizan solos, sino que tenés que irlos cargando a medida los vas registrando al final
-          de cada cuatrimestre.
-        </p>
-      </div>
+      <Aviso
+        tipo="informacion"
+        rol="note"
+        class="mt-4"
+        texto="La sincronización es manual. Al final de cada cuatrimestre, volvé a enviar tu progreso para actualizar el otro dispositivo."
+      />
 
       <Tabs.Root
         bind:value={sincronizacion.seccion}
@@ -166,9 +164,7 @@
       </Tabs.Root>
 
       {#if sincronizacion.error}
-        <p role="alert" class="mt-3 text-sm texto-aviso">
-          {sincronizacion.error}
-        </p>
+        <Aviso tipo="error" rol="alert" texto={sincronizacion.error} />
       {/if}
     </Tabs.Content>
   </Tabs.Root>

@@ -4,7 +4,7 @@
   import ThumbsUp from "@withicons/svelte/kawaii/icons/thumbs-up";
   import type { SincronizacionManual } from "#lib/sincronizacion/manual.svelte.js";
   import { ICONO } from "#lib/ui/icons.js";
-  import Advertencia from "./Advertencia.svelte";
+  import Aviso from "../Aviso.svelte";
   import { CLASE_CAMPO, CLASE_ENLACE } from "./styles.js";
 
   type Props = {
@@ -61,11 +61,11 @@
 </form>
 
 {#if sincronizacionAutomaticaActiva}
-  <Advertencia
+  <Aviso
+    tipo="advertencia"
     rol="note"
     class="mt-4"
-    titulo="Tenés Google Drive conectado."
-    detalle="El progreso recibido reemplaza el de todos tus dispositivos conectados."
+    texto="Tenés Google Drive conectado. El progreso recibido reemplaza el de todos tus dispositivos conectados."
   />
 {/if}
 
@@ -103,8 +103,9 @@
   </button>
 {/if}
 {#if !sincronizacion.error}
-  <p class="mt-3 text-sm texto-aviso">
-    Luego de recibir el progreso podés revertir los cambios, pero solo mientras no hayas recargado
-    ni cerrado la página.
-  </p>
+  <Aviso
+    tipo="advertencia"
+    rol="note"
+    texto="Podés revertir los cambios. Si recargás o cerrás la página, perdés esa opción."
+  />
 {/if}

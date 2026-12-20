@@ -36,7 +36,7 @@ export function validarCambioCalificacion(
         codigosAprobados.has(dependiente) && correlativasDependiente.includes(codigo),
     )
   ) {
-    return "Todavía hay materias dependientes de esta que están aprobadas. No se le puede quitar la aprobación.";
+    return "No podés quitar la aprobación. Ya aprobaste otras materias que dependen de esta.";
   }
 
   return null;

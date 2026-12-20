@@ -10,7 +10,7 @@
   import { type AvisoDrive, RUTAS_API } from "#lib/sincronizacion/sesion.js";
   import { NOMBRE_SITIO } from "#lib/site.js";
   import { ICONO } from "#lib/ui/icons.js";
-  import Advertencia from "./Advertencia.svelte";
+  import Aviso from "../Aviso.svelte";
 
   type Props = {
     drive: ConexionDrive;
@@ -38,14 +38,6 @@
 
   // Sin conexión la foto de Google no carga: se muestra el ícono genérico en su lugar.
   let fotoRota = $state<string | null>(null);
-
-  /** Separa la primera oración, que va en negrita, del resto. */
-  function enOraciones(texto: string) {
-    const fin = texto.indexOf(". ");
-    return fin === -1
-      ? { titulo: texto }
-      : { titulo: texto.slice(0, fin + 1), detalle: texto.slice(fin + 2) };
-  }
 </script>
 
 {#snippet conectar(texto: string)}
@@ -113,9 +105,10 @@
     {:else if drive.estado.tipo === "conflicto"}
       {@const cantidad = drive.estado.conflictos.length}
       {@const materias = cantidad === 1 ? "1 materia cambió" : `${cantidad} materias cambiaron`}
-      <Advertencia
-        titulo="Hay un conflicto de sincronización."
-        detalle="{materias} de forma distinta en este dispositivo y en Google Drive. La sincronización quedó pausada para no perder ningún cambio."
+      <Aviso
+        tipo="advertencia"
+        rol="alert"
+        texto="Hay un conflicto de sincronización. {materias} de forma distinta en este dispositivo y en Google Drive. La sincronización quedó pausada para no perder ningún cambio."
       />
     {:else if drive.estado.tipo === "sin-conexion"}
       <p role="status" class="mt-3 flex gap-1.5 text-sm text-texto-suave">
@@ -126,14 +119,16 @@
         </span>
       </p>
     {:else if drive.estado.tipo === "formato-nuevo"}
-      <Advertencia
-        titulo="Hay una versión nueva de {NOMBRE_SITIO}."
-        detalle="Recargá la página para seguir sincronizando."
+      <Aviso
+        tipo="advertencia"
+        rol="alert"
+        texto="Hay una versión nueva de {NOMBRE_SITIO}. Recargá la página para seguir sincronizando."
       />
     {:else if drive.estado.tipo === "archivo-ilegible"}
-      <Advertencia
-        titulo="No se pudo leer el archivo de progreso en Google Drive."
-        detalle="La sincronización quedó pausada para no pisarlo."
+      <Aviso
+        tipo="error"
+        rol="alert"
+        texto="No se pudo leer el archivo de progreso en Google Drive. La sincronización quedó pausada para no pisarlo."
       />
     {/if}
 
@@ -149,8 +144,8 @@
   {/if}
 
   {#if drive.error || aviso?.alerta}
-    <Advertencia {...enOraciones(drive.error ?? aviso?.texto ?? "")} />
+    <Aviso tipo="error" rol="alert" texto={drive.error ?? aviso?.texto ?? ""} />
   {:else if aviso}
-    <p role="status" class="mt-3 text-sm text-texto-suave">{aviso.texto}</p>
+    <Aviso tipo="informacion" rol="status" texto={aviso.texto} />
   {/if}
 </div>
