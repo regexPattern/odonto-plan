@@ -34,7 +34,7 @@ export const estaActiva = (tipo: Exclude<TipoEstado, "iniciando">) => !SIN_SESIO
 
 export type PuntoDeEstado = "sin-conexion" | "atencion";
 
-const PUNTOS: Record<TipoEstado, PuntoDeEstado | null> = {
+const PUNTO_POR_ESTADO: Record<TipoEstado, PuntoDeEstado | null> = {
   iniciando: null,
   "no-conectado": null,
   sincronizado: null,
@@ -46,5 +46,4 @@ const PUNTOS: Record<TipoEstado, PuntoDeEstado | null> = {
   "archivo-ilegible": "atencion",
 };
 
-/** El punto en la esquina del botón de sincronizar, o `null` si todo está bien. */
-export const puntoDeEstado = (tipo: TipoEstado): PuntoDeEstado | null => PUNTOS[tipo];
+export const puntoDeEstado = (tipo: TipoEstado): PuntoDeEstado | null => PUNTO_POR_ESTADO[tipo];

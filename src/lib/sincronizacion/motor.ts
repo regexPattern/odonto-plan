@@ -253,6 +253,13 @@ export function crearMotorDeSincronizacion({
       if (!enPausa()) await sincronizar();
     });
 
+  const sincronizarSiHayPendientes = (otroMotivo: () => boolean) =>
+    encolar(async () => {
+      if (enPausa()) return;
+      if (!otroMotivo() && !leerRegistro()?.cambiosPendientes) return;
+      await sincronizar();
+    });
+
   const dejarDeEscuchar = progreso.suscribir(() => {
     contadorDeCambios++;
     const registro = leerRegistro();
@@ -286,20 +293,11 @@ export function crearMotorDeSincronizacion({
     alOcultarseLaPestana() {
       const habiaSubidaProgramada = cancelarSubida !== null;
       cancelarSubidaProgramada();
-      return encolar(async () => {
-        if (enPausa()) return;
-        if (!habiaSubidaProgramada && !leerRegistro()?.cambiosPendientes) return;
-        await sincronizar();
-      });
+      return sincronizarSiHayPendientes(() => habiaSubidaProgramada);
     },
 
     alRecuperarLaConexion: () =>
-      encolar(async () => {
-        if (enPausa()) return;
-        const fallo = instantanea.estado.tipo === "sin-conexion";
-        if (!fallo && !leerRegistro()?.cambiosPendientes) return;
-        await sincronizar();
-      }),
+      sincronizarSiHayPendientes(() => instantanea.estado.tipo === "sin-conexion"),
 
     desconectar: async (): Promise<boolean> => {
       let desconectado = false;

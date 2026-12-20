@@ -40,7 +40,6 @@ class DriveFalso {
   lecturas = 0;
   descargas = 0;
   escrituras = 0;
-  sinRed = false;
   tokensValidos = new Set<string>(["token-1"]);
   antesDeEscribir: (() => void) | null = null;
   #ultimaVersion = 100;
@@ -90,7 +89,6 @@ class DriveFalso {
   };
 
   #verificar(token: string) {
-    if (this.sinRed) throw new ErrorRemoto("sin-conexion");
     if (!this.tokensValidos.has(token)) throw new ErrorRemoto("no-autorizado");
   }
 }
@@ -100,7 +98,6 @@ class FuenteDeTokensFalsa implements FuenteDeTokens {
   cuenta: Cuenta = CARLOS;
   token = "token-1";
   tokenAlRenovar: string | null = null;
-  /** Como la fuente real sin red: sirve el token que tiene en memoria, pero no puede pedir otro. */
   sinRed = false;
   pedidos = 0;
   desconexiones = 0;
@@ -223,7 +220,7 @@ function crearDispositivo(
   progreso.cargar();
   const eventos: EventoMotor[] = [];
 
-  // La red de este dispositivo: cortarla no afecta a los demás que comparten el Drive falso.
+  // Cortar la red de un dispositivo no afecta a los demás que comparten el Google Drive falso.
   const red = { cortada: false, pedidos: 0 };
   const conRed =
     <A extends unknown[], R>(fn: (...args: A) => Promise<R>) =>
@@ -258,7 +255,7 @@ function crearDispositivo(
     get registro() {
       return local.registro;
     },
-    get pedidosADrive() {
+    get pedidosAGoogleDrive() {
       return red.pedidos;
     },
     cortarLaRed() {
@@ -718,24 +715,24 @@ describe("sin conexión", () => {
     compu.cortarLaRed();
     compu.aprobar(1, 9);
     await compu.esperar(DEBOUNCE_SUBIDA_MS);
-    const pedidosTrasFallar = compu.pedidosADrive;
+    const pedidosTrasFallar = compu.pedidosAGoogleDrive;
 
     await compu.esperar(60 * 60 * 1000);
     compu.volverLaRed();
     await compu.esperar(60 * 60 * 1000);
 
-    expect(compu.pedidosADrive).toBe(pedidosTrasFallar);
+    expect(compu.pedidosAGoogleDrive).toBe(pedidosTrasFallar);
     expect(drive.materias).toEqual(aprobadas([0, 7]));
     expect(compu.estado).toEqual({ tipo: "sin-conexion" });
   });
 
   it("al recuperar la conexión sin nada pendiente ni una sincronización fallida no consulta Google Drive", async () => {
     const { compu } = await dosDispositivosSincronizados();
-    const pedidosAntes = compu.pedidosADrive;
+    const pedidosAntes = compu.pedidosAGoogleDrive;
 
     await compu.recuperarLaConexion();
 
-    expect(compu.pedidosADrive).toBe(pedidosAntes);
+    expect(compu.pedidosAGoogleDrive).toBe(pedidosAntes);
     expect(compu.estado).toEqual({ tipo: "sincronizado" });
   });
 

@@ -17,7 +17,6 @@
     align?: "start" | "center" | "end";
     class?: string;
     adjunto?: Attachment<HTMLElement>;
-    /** Se dibuja sobre la esquina superior derecha del botón. */
     indicador?: Snippet;
     children: Snippet;
   };
