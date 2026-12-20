@@ -1,8 +1,3 @@
-// Motor de sincronización automática: mantiene al día el progreso del dispositivo con el archivo de
-// la carpeta de la app en Google Drive. Es TS puro con todas sus dependencias inyectadas (remoto,
-// operación de progreso, almacenamiento del registro, fuente de tokens y reloj), para probarlo con
-// fakes en memoria.
-
 import type { MateriaAprobada } from "#lib/plan/calificacion.js";
 import type { OpcionesReemplazo, Suscriptor } from "#lib/progreso/store.js";
 import { decidirAccion, type ResultadoPrimeraConexion } from "./accion.js";
@@ -12,33 +7,21 @@ import { type EstadoSincronizacion, estaPausada, type Instantanea } from "./esta
 import type { AlmacenamientoSincronizacion, RegistroSincronizacion } from "./registro.js";
 import type { Cuenta, FuenteDeTokens } from "./sesion.js";
 
-/** Espera desde el último cambio de progreso antes de subir: varios cambios, una escritura. */
 export const DEBOUNCE_SUBIDA_MS = 2000;
 
-/** Falla de una llamada a Google Drive. */
 export class ErrorRemoto extends Error {
-  constructor(
-    /** `no-autorizado`: el access token venció (401). `sin-conexion`: sin red o falla pasajera. */
-    readonly motivo: "no-autorizado" | "sin-conexion",
-  ) {
+  constructor(readonly motivo: "no-autorizado" | "sin-conexion") {
     super(`Google Drive: ${motivo}`);
   }
 }
 
-/** El archivo de progreso en Google Drive, como texto. Lanza `ErrorRemoto`. */
 export type Remoto = {
-  /**
-   * La `version` del archivo, o `null` si no existe. El contenido se baja aparte y solo si hace
-   * falta: `null` si el archivo se borró entre la consulta y la bajada.
-   */
   leer(
     token: string,
   ): Promise<{ version: string; bajarContenido(): Promise<string | null> } | null>;
-  /** Escribe (o crea) el archivo y devuelve su nueva `version`. */
   escribir(token: string, contenido: string): Promise<string>;
 };
 
-/** La operación única de progreso: el motor la escucha y aplica con ella lo bajado o combinado. */
 export type ProgresoMotor = {
   readonly aprobadas: readonly MateriaAprobada[];
   reemplazar(materias: readonly MateriaAprobada[], opciones?: OpcionesReemplazo): string | null;
@@ -46,13 +29,10 @@ export type ProgresoMotor = {
 };
 
 export type Reloj = {
-  /** Milisegundos, como `Date.now`. */
   ahora(): number;
-  /** Como `setTimeout`; devuelve la función para cancelarlo. */
   programar(fn: () => void, ms: number): () => void;
 };
 
-/** Eventos de negocio emitidos por el motor para analítica. */
 export type EventoMotor =
   | { tipo: "conectado"; resultado: ResultadoPrimeraConexion }
   | { tipo: "combinado"; materias: number };
@@ -66,7 +46,6 @@ type Dependencias = {
   alEvento?: (evento: EventoMotor) => void;
 };
 
-/** Una sesión de Google Drive con la que se puede sincronizar. */
 type Sesion = { accessToken: string; cuenta: Cuenta };
 
 export function crearMotorDeSincronizacion({
@@ -79,10 +58,8 @@ export function crearMotorDeSincronizacion({
 }: Dependencias) {
   let instantanea: Instantanea = { estado: { tipo: "iniciando" }, cuenta: null };
   const suscriptores = new Set<(instantanea: Instantanea) => void>();
-  /** Todas las sincronizaciones pasan en fila, nunca dos a la vez. */
   let cola: Promise<void> = Promise.resolve();
   let cancelarSubida: (() => void) | null = null;
-  /** Cuenta los cambios locales para detectar los que llegan mientras una subida está en curso. */
   let contadorDeCambios = 0;
 
   function publicar(cambios: Partial<Instantanea>) {
@@ -99,7 +76,6 @@ export function crearMotorDeSincronizacion({
     cancelarSubida = null;
   }
 
-  /** El evento `conectado`, solo la primera vez que este dispositivo sincroniza con la cuenta. */
   function avisarConexion(resultado: ResultadoPrimeraConexion | null) {
     if (resultado !== null) alEvento?.({ tipo: "conectado", resultado });
   }
@@ -115,28 +91,22 @@ export function crearMotorDeSincronizacion({
   function guardarRegistro(registro: RegistroSincronizacion) {
     try {
       almacenamiento.guardarRegistro(registro);
-    } catch {
-      // Sin almacenamiento: la sincronización sigue en memoria hasta recargar.
-    }
+    } catch {}
   }
 
   function borrarRegistro() {
     try {
       almacenamiento.borrarRegistro();
-    } catch {
-      // Sin almacenamiento.
-    }
+    } catch {}
   }
 
   function encolar(tarea: () => Promise<void>): Promise<void> {
     cola = cola.then(tarea).catch(() => {
-      // Una falla inesperada o de red no traba la fila: se reintenta en el próximo evento.
       publicarEstado({ tipo: "sin-conexion" });
     });
     return cola;
   }
 
-  /** La sesión, o `null` si no se puede sincronizar (deja el estado adecuado). */
   async function obtenerSesion(renovar = false): Promise<Sesion | null> {
     const registro = leerRegistro();
     const sesion = await (renovar ? fuenteDeTokens.renovar() : fuenteDeTokens.obtener());
@@ -151,7 +121,6 @@ export function crearMotorDeSincronizacion({
         publicar({ estado: { tipo: "sesion-cerrada" }, cuenta: null });
         return null;
       case "error-pasajero":
-        // Quien nunca conectó no ve "sin conexión": la app queda como siempre.
         if (registro !== null) {
           publicar({ estado: { tipo: "sin-conexion" }, cuenta: registro.cuenta });
         } else {
@@ -171,7 +140,6 @@ export function crearMotorDeSincronizacion({
     const version = await remoto.escribir(accessToken, escribirArchivo(materias, modificado));
     const huboCambiosDuranteSubida =
       contadorDeCambios !== cambiosAlLeer || !mismoProgreso(progreso.aprobadas, materias);
-    // La base guarda exactamente lo escrito en Google Drive en `version`, nunca cambios de después.
     guardarRegistro({
       cuenta,
       version,
@@ -184,10 +152,6 @@ export function crearMotorDeSincronizacion({
     publicarEstado({ tipo: "sincronizado" });
   }
 
-  /**
-   * Aplica `materias` en el dispositivo. Si no se pudo guardar, queda como estaba y se reintenta
-   * más tarde.
-   */
   function aplicar(materias: readonly MateriaAprobada[]): boolean {
     if (progreso.reemplazar(materias, { notificar: false }) === null) return true;
     publicarEstado({ tipo: "sin-conexion" });
@@ -215,8 +179,6 @@ export function crearMotorDeSincronizacion({
     const { accessToken, cuenta } = sesion;
     publicar({ estado: { tipo: "sincronizando" }, cuenta });
     const enGoogleDrive = await remoto.leer(accessToken);
-    // El contenido se baja solo si la `version` no es la última sincronizada: subir lo pendiente
-    // (por ejemplo al ocultarse la pestaña) cuesta una consulta y una escritura.
     const previo = leerRegistro();
     const versionSincronizada = previo?.cuenta?.id === cuenta.id ? previo.version : null;
     let contenido: string | null = null;
@@ -224,9 +186,6 @@ export function crearMotorDeSincronizacion({
       contenido = await enGoogleDrive.bajarContenido();
     }
 
-    // Se lee el estado guardado y el progreso al terminar de leer Google Drive, siempre desde
-    // localStorage (nunca de memoria), para convivir con otras pestañas y con cambios hechos
-    // mientras se consultaba Google Drive. Entre esta lectura y aplicar lo bajado no hay `await`.
     const cambiosAlLeer = contadorDeCambios;
     cancelarSubidaProgramada();
     const accion = decidirAccion({
@@ -258,7 +217,6 @@ export function crearMotorDeSincronizacion({
         alEvento?.({ tipo: "combinado", materias: accion.distintas });
         return;
       case "conflicto":
-        // Sin resolución de conflictos aún (#14), no se escribe progreso en ningún lado.
         if (accion.registro !== null) guardarRegistro(accion.registro);
         publicarEstado({ tipo: "conflicto", conflictos: accion.conflictos });
         avisarConexion(accion.primeraConexion);
@@ -270,10 +228,7 @@ export function crearMotorDeSincronizacion({
     }
   }
 
-  /** Lee Google Drive, lo compara con lo último sincronizado y sube, baja, combina o pausa. */
   async function sincronizar(): Promise<void> {
-    // Si el registro desapareció estando ya conectados (otra pestaña desconectó o se limpió el
-    // almacenamiento), se renueva contra el Worker en vez de usar el token en memoria.
     const registroBorrado = instantanea.estado.tipo !== "iniciando" && leerRegistro() === null;
     let sesion = await obtenerSesion(registroBorrado);
     if (sesion === null) return;
@@ -281,17 +236,12 @@ export function crearMotorDeSincronizacion({
       await sincronizarCon(sesion);
     } catch (error) {
       if (!(error instanceof ErrorRemoto && error.motivo === "no-autorizado")) throw error;
-      // El access token venció antes de lo previsto: uno nuevo y se reintenta una vez.
       sesion = await obtenerSesion(true);
       if (sesion === null) return;
       await sincronizarCon(sesion);
     }
   }
 
-  /**
-   * Si el motor no sincroniza. Una pestaña que quedó en "no conectado" sí sincroniza si hay
-   * registro en localStorage: otra pestaña conectó Google Drive después de abrirla.
-   */
   function enPausa(registro = leerRegistro()): boolean {
     const tipo = instantanea.estado.tipo;
     if (tipo === "no-conectado") return registro === null;
@@ -305,14 +255,11 @@ export function crearMotorDeSincronizacion({
 
   const dejarDeEscuchar = progreso.suscribir(() => {
     contadorDeCambios++;
-    // Se decide por el registro de localStorage, nunca por el estado en memoria, que puede ser
-    // viejo: otra pestaña pudo conectar Google Drive después de abrir esta.
     const registro = leerRegistro();
     const tipo = instantanea.estado.tipo;
     if (registro !== null) {
       guardarRegistro({ ...registro, cambiosPendientes: true, modificado: ahoraIso() });
     } else if (tipo === "no-conectado" || tipo === "iniciando") {
-      // Quien nunca conectó no guarda nada en localStorage.
       return;
     }
     if (tipo === "iniciando" || enPausa(registro)) return;
@@ -326,20 +273,16 @@ export function crearMotorDeSincronizacion({
   return {
     actual: (): Instantanea => instantanea,
 
-    /** Recibe la instantánea actual y cada cambio. Devuelve la función para cancelar. */
     suscribir(suscriptor: (instantanea: Instantanea) => void): () => void {
       suscriptores.add(suscriptor);
       suscriptor(instantanea);
       return () => suscriptores.delete(suscriptor);
     },
 
-    /** Al abrir la página: baja lo último de Google Drive o sube lo pendiente. */
     alAbrirLaPagina: () => encolar(sincronizar),
 
-    /** Al volver a la pestaña (`visibilitychange` → visible). */
     alVolverALaPestana: sincronizarSiCorresponde,
 
-    /** Al ocultarse la pestaña (`visibilitychange` → hidden): sube enseguida si hay pendientes. */
     alOcultarseLaPestana() {
       const habiaSubidaProgramada = cancelarSubida !== null;
       cancelarSubidaProgramada();
@@ -350,7 +293,6 @@ export function crearMotorDeSincronizacion({
       });
     },
 
-    /** Deja de sincronizar este dispositivo. El progreso local y el de Google Drive no se tocan. */
     desconectar: async (): Promise<boolean> => {
       let desconectado = false;
       await encolar(async () => {
@@ -363,10 +305,8 @@ export function crearMotorDeSincronizacion({
       return desconectado;
     },
 
-    /** Se resuelve cuando no queda ninguna sincronización en curso. */
     esperar: (): Promise<void> => cola,
 
-    /** Deja de escuchar los cambios de progreso y cancela subidas pendientes. */
     detener() {
       dejarDeEscuchar();
       cancelarSubidaProgramada();

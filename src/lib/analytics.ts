@@ -50,7 +50,6 @@ export function iniciarAnalitica() {
   void obtenerCliente();
 }
 
-/** Usa el cliente en el acto si ya está iniciado; si no, cuando termine de cargar. */
 function conCliente(usar: (posthog: PostHog) => void) {
   if (instancia) {
     usar(instancia);

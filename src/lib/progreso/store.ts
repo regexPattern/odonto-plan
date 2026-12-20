@@ -36,10 +36,6 @@ export const almacenNavegador: Almacen = {
   },
 };
 
-/**
- * La operación de progreso: la única vía para cambiarlo. Guarda antes de aplicar,
- * notifica a los suscriptores cada cambio local y recarga lo que guarda otra pestaña.
- */
 export class StoreProgreso {
   #almacen: Almacen;
   #alActualizar?: Suscriptor;
@@ -78,7 +74,6 @@ export class StoreProgreso {
     return this.reemplazar(calificacion === null ? resto : [...resto, { codigo, calificacion }]);
   }
 
-  /** Con `notificar: false`, el cambio no cuenta como local (por ejemplo, lo bajado de Drive). */
   reemplazar(
     materias: readonly MateriaAprobada[],
     { notificar = true }: OpcionesReemplazo = {},

@@ -27,12 +27,9 @@ const JUAN: Cuenta = {
 const [A, B, C] = PLAN.anios[0].materias.map(({ codigo }) => codigo);
 const m = (codigo: string, calificacion: number): MateriaAprobada => ({ codigo, calificacion });
 
-/** Cuándo cambió el progreso del dispositivo, según su registro. */
 const MODIFICADO_DISPOSITIVO = "2026-12-19T12:00:00.000Z";
-/** Cuándo cambió el progreso guardado en Google Drive, según el archivo. */
 const MODIFICADO_GOOGLE_DRIVE = "2026-12-18T09:00:00.000Z";
 
-/** El registro de Ana después de sincronizar `base` en la `version` 107. */
 const sincronizado = (
   base: MateriaAprobada[],
   cambios: Partial<RegistroSincronizacion> = {},
@@ -45,7 +42,6 @@ const sincronizado = (
   ...cambios,
 });
 
-/** El archivo de progreso en Google Drive, ya bajado, en la `version` 110. */
 const archivo = (
   materias: unknown[],
   {

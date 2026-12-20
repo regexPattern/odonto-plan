@@ -5,7 +5,6 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   server: {
-    // Las rutas `/api/*` las sirve el Worker (`pnpm wrangler dev`); ver el README.
     proxy: { "/api": "http://localhost:8787" },
     forwardConsole: {
       unhandledErrors: true,

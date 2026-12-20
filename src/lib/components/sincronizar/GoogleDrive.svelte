@@ -17,7 +17,6 @@
 
   let { drive }: Props = $props();
 
-  /** Cancelar en Google no es un error: se avisa sin alarma. */
   const AVISOS: Record<AvisoDrive, { texto: string; alerta: boolean }> = {
     error: { texto: "No se pudo conectar con Google Drive. Probá de nuevo.", alerta: true },
     "sin-permiso": {

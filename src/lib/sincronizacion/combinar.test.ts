@@ -155,9 +155,7 @@ describe("combinarProgresos", () => {
 
   it("combina cambios distintos de varios tipos en la misma sincronización", () => {
     const base = [m("A", 7), m("B", 6), m("C", 8), m("D", 5)];
-    // Dispositivo: cambia A a 9, quita B, aprueba E con 7, cambia D a 6.
     const dispositivo = [m("A", 9), m("C", 8), m("D", 6), m("E", 7)];
-    // Google Drive: quita C, aprueba F con 10, quita D (conflicto con dispositivo).
     const drive = [m("A", 7), m("B", 6), m("F", 10)];
 
     const resultado = combinarProgresos(base, dispositivo, drive);

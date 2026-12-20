@@ -1,6 +1,3 @@
-// Rutas de autenticación del Worker (ver ADR 0002). Sin estado: el refresh token vive cifrado en
-// una cookie del propio estudiante y el Worker nunca ve el progreso.
-
 import {
   type AvisoDrive,
   type Cuenta,
@@ -13,14 +10,11 @@ export type Env = {
   ASSETS: { fetch(request: Request): Promise<Response> };
   GOOGLE_CLIENT_ID: string;
   GOOGLE_CLIENT_SECRET: string;
-  /** Base64 de 32 bytes aleatorios: la clave AES-GCM de la cookie de sesión. */
   SESSION_COOKIE_KEY: string;
-  /** Origen público de la app; en desarrollo local, el del servidor de Vite. */
   APP_ORIGIN?: string;
 };
 
 export type Dependencias = {
-  /** El `fetch` hacia Google; los tests inyectan un Google falso. */
   fetch: (url: string, init?: RequestInit) => Promise<Response>;
 };
 
@@ -31,9 +25,7 @@ const REVOCAR = "https://oauth2.googleapis.com/revoke";
 const SCOPE_DRIVE = "https://www.googleapis.com/auth/drive.appdata";
 const SCOPES = `openid email profile ${SCOPE_DRIVE}`;
 const PATH_COOKIES = "/api";
-/** El `state` de OAuth y el verificador PKCE, mientras el estudiante está en Google. */
 const COOKIE_OAUTH = "drive_oauth";
-/** El refresh token cifrado. */
 const COOKIE_SESION = "drive_session";
 /** 400 días: el máximo que aceptan los navegadores. Se renueva con cada uso. */
 const DURACION_SESION = 400 * 24 * 60 * 60;
@@ -43,7 +35,6 @@ function origenDe(request: Request, env: Env) {
   return env.APP_ORIGIN ?? new URL(request.url).origin;
 }
 
-/** Toda respuesta de `/api`: nunca se cachea y puede fijar o borrar cookies. */
 function responder(
   cuerpo: BodyInit | null,
   status: number,
@@ -95,7 +86,6 @@ function clave(env: Env) {
   ]);
 }
 
-/** Cifra el refresh token como `base64url(iv | texto cifrado)`. */
 async function cifrar(texto: string, env: Env) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const cifrado = new Uint8Array(
@@ -111,7 +101,6 @@ async function cifrar(texto: string, env: Env) {
   return aBase64Url(salida);
 }
 
-/** `null` si la cookie está adulterada o no se puede descifrar. */
 async function descifrar(valor: string, env: Env) {
   try {
     const bytes = deBase64(valor);
@@ -224,7 +213,6 @@ export function crearHandler({ fetch }: Dependencias) {
       const codigo = url.searchParams.get("code");
       const guardado = leerOAuthGuardado(request);
       if (!state || !guardado || state !== guardado.state) return volver("error");
-      // El estudiante tocó "Cancelar" en la pantalla de Google.
       if (url.searchParams.get("error") === "access_denied") return volver("cancelado");
       if (!codigo) return volver("error");
       const { ok, cuerpo } = await pedirTokens(env, {
@@ -240,7 +228,6 @@ export function crearHandler({ fetch }: Dependencias) {
         const sesion = await cifrar(cuerpo.refresh_token, env);
         return volver("conectado", [cookie(COOKIE_SESION, sesion, DURACION_SESION)]);
       } catch {
-        // Por ejemplo, una `SESSION_COOKIE_KEY` mal configurada: se vuelve igual a la app.
         return volver("error");
       }
     }
@@ -287,7 +274,6 @@ export function crearHandler({ fetch }: Dependencias) {
       const valor = leerCookie(request, COOKIE_SESION);
       const refresh = valor === null ? null : await descifrar(valor, env);
       if (refresh !== null) {
-        // Si Google no responde, igual se borra la cookie: el dispositivo queda desconectado.
         await fetch(REVOCAR, {
           method: "POST",
           headers: { "Content-Type": "application/x-www-form-urlencoded" },

@@ -13,12 +13,10 @@ const env: Env = {
 const REFRESH_TOKEN = "refresh-de-carlos";
 
 function idToken(claims: Record<string, unknown>) {
-  // Como un JWT real: JSON en UTF-8 y base64url sin relleno.
   const b64 = (o: object) => aBase64Url(new TextEncoder().encode(JSON.stringify(o)));
   return `${b64({ alg: "RS256" })}.${b64(claims)}.firma`;
 }
 
-/** Google falso en memoria: el endpoint de tokens, el de revocación y el de userinfo. */
 class GoogleFalso {
   codigos = new Map([["codigo-valido", REFRESH_TOKEN]]);
   refreshValidos = new Set([REFRESH_TOKEN]);
@@ -90,7 +88,6 @@ function crear(google = new GoogleFalso(), entorno: Env = env) {
 
 type Pedir = ReturnType<typeof crear>;
 
-/** Las cookies que el navegador guardaría, como `nombre -> { valor, atributos }`. */
 function cookies(respuesta: Response) {
   return new Map(
     respuesta.headers.getSetCookie().map((linea) => {

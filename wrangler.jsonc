@@ -1,16 +1,12 @@
 {
   "name": "odonto-plan",
   "compatibility_date": "2026-10-20",
-  // Rutas de autenticación de Google Drive (ADR 0002). Solo `/api/*` pasa por el Worker; el
-  // resto lo sirven los assets sin invocarlo.
   "main": "./src/worker/index.ts",
   "assets": {
     "directory": "./build",
     "binding": "ASSETS",
     "run_worker_first": ["/api/*"],
   },
-  // GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET y SESSION_COOKIE_KEY se cargan con `wrangler secret put`
-  // (en local, en `.env`). APP_ORIGIN solo hace falta en local, detrás del proxy de Vite.
   "routes": [
     {
       "pattern": "odonto-plan.carlosecp.com",

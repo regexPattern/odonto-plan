@@ -160,7 +160,6 @@ describe("StoreProgreso", () => {
     expect(pestanaB.aprobadas).toEqual([{ codigo: primera.codigo, calificacion: 8 }]);
     expect(suscriptorB).not.toHaveBeenCalled();
 
-    // La segunda pestaña aprueba otra materia sin borrar lo que guardó la primera.
     pestanaB.cambiarCalificacion(segunda.codigo, 9);
 
     expect(suscriptorB).toHaveBeenCalledTimes(1);

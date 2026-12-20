@@ -32,23 +32,16 @@ const IRENE: Cuenta = {
 // Materias del CBC (1er año): sin correlativas, se pueden aprobar y quitar en cualquier orden.
 const CBC = PLAN.anios[0].materias;
 
-/** Materias aprobadas de ejemplo del CBC, por índice y calificación. */
 const aprobadas = (...pares: [indice: number, calificacion: number][]): MateriaAprobada[] =>
   pares.map(([indice, calificacion]) => ({ codigo: CBC[indice].codigo, calificacion }));
 
-/**
- * Carpeta `appDataFolder` simulada en memoria para una cuenta de Google Drive.
- * Se comparte entre dispositivos que usan la misma cuenta.
- */
 class DriveFalso {
   archivo: { version: string; contenido: string } | null = null;
   lecturas = 0;
-  /** Cuántas veces se bajó el contenido del archivo (además de consultar su `version`). */
   descargas = 0;
   escrituras = 0;
   sinRed = false;
   tokensValidos = new Set<string>(["token-1"]);
-  /** Se ejecuta una vez antes de la próxima escritura, para simular acciones en vuelo. */
   antesDeEscribir: (() => void) | null = null;
   #ultimaVersion = 100;
 
@@ -102,12 +95,10 @@ class DriveFalso {
   }
 }
 
-/** Fuente de tokens falsa: imita el cache en memoria y la renovación contra el Worker. */
 class FuenteDeTokensFalsa implements FuenteDeTokens {
   estado: SesionDrive["estado"] = "conectado";
   cuenta: Cuenta = CARLOS;
   token = "token-1";
-  /** El token que entrega el Worker a partir de la próxima renovación, si cambia. */
   tokenAlRenovar: string | null = null;
   pedidos = 0;
   desconexiones = 0;
@@ -143,7 +134,6 @@ class FuenteDeTokensFalsa implements FuenteDeTokens {
   }
 }
 
-/** Reloj controlable: el tiempo solo avanza con `avanzar`, que dispara temporizadores vencidos. */
 class RelojFalso implements Reloj {
   #ms = Date.parse("2026-12-19T12:00:00.000Z");
   #programados: { cuando: number; fn: () => void }[] = [];
@@ -173,7 +163,6 @@ class RelojFalso implements Reloj {
   }
 }
 
-/** Almacenamiento local simulado (compartible entre varias pestañas del mismo dispositivo). */
 class LocalStorageFalso {
   materias: unknown;
   registro: RegistroSincronizacion | null = null;
@@ -352,7 +341,6 @@ describe("primera conexión", () => {
     });
     expect(celular.eventos).toEqual([{ tipo: "conectado", resultado: "conflicto" }]);
 
-    // Al recargar la página con el conflicto todavía abierto no se duplica drive-conectado.
     await celular.abrir();
     expect(celular.eventos).toEqual([{ tipo: "conectado", resultado: "conflicto" }]);
   });
@@ -365,11 +353,8 @@ describe("primera conexión", () => {
     });
     await dispositivo.abrir();
 
-    // En la cuenta de Carlos se quitó la materia 1.
     dispositivo.quitarAprobacion(1);
 
-    // Ahora el mismo dispositivo (con el mismo almacenamiento local) conecta la cuenta de Irene,
-    // que tiene la materia 1 y la materia 2 aprobadas.
     const driveIrene = new DriveFalso();
     driveIrene.plantarMaterias(aprobadas([1, 8], [2, 9]));
     const conIrene = crearDispositivo(driveIrene, {
@@ -379,7 +364,6 @@ describe("primera conexión", () => {
 
     await conIrene.abrir();
 
-    // No se borró la materia 1 de Irene: se combinó contra base vacía.
     expect(conIrene.materias).toEqual(aprobadas([0, 7], [1, 8], [2, 9]));
     expect(driveIrene.materias).toEqual(aprobadas([0, 7], [1, 8], [2, 9]));
     expect(conIrene.registro?.cuenta).toEqual(IRENE);
@@ -401,7 +385,6 @@ describe("mantenerse al día entre dispositivos", () => {
     await celular.volver();
     expect(celular.materias).toEqual(aprobadas([0, 7], [1, 9]));
 
-    // Cambiar calificación y quitar una aprobación también llegan al abrir en un nuevo dispositivo.
     compu.aprobar(1, 10);
     compu.quitarAprobacion(0);
     await compu.esperar(DEBOUNCE_SUBIDA_MS);
@@ -440,10 +423,8 @@ describe("mantenerse al día entre dispositivos", () => {
     await compu.ocultar();
     expect(drive.escrituras).toBe(escriturasIniciales + 1);
     expect(drive.materias).toEqual(aprobadas([0, 7], [1, 8]));
-    // Google Drive no cambió desde la última sincronización: alcanza con consultar su `version`.
     expect(drive.descargas).toBe(descargasIniciales);
 
-    // Cuando se cumple el tiempo original del debounce no se vuelve a escribir.
     await compu.esperar(DEBOUNCE_SUBIDA_MS);
     expect(drive.escrituras).toBe(escriturasIniciales + 1);
 
@@ -465,11 +446,9 @@ describe("mantenerse al día entre dispositivos", () => {
     compu.eventos.length = 0;
     celular.eventos.length = 0;
 
-    // La compu aprueba la materia 2 y sube a Google Drive.
     compu.aprobar(2, 9);
     await compu.esperar(DEBOUNCE_SUBIDA_MS);
 
-    // El celular (todavía con la versión anterior) cambia la 0, quita la 1 y aprueba la 3.
     celular.aprobar(0, 10);
     celular.quitarAprobacion(1);
     celular.aprobar(3, 8);
@@ -481,7 +460,6 @@ describe("mantenerse al día entre dispositivos", () => {
     expect(celular.estado).toEqual({ tipo: "sincronizado" });
     expect(celular.eventos).toEqual([{ tipo: "combinado", materias: 4 }]);
 
-    // Al volver a la compu, baja el resultado combinado.
     await compu.volver();
     expect(compu.materias).toEqual(esperado);
   });
@@ -504,7 +482,6 @@ describe("mantenerse al día entre dispositivos", () => {
       conflictos: [{ codigo: CBC[0].codigo, dispositivo: 10, drive: 8 }],
     });
 
-    // Mientras está en conflicto, los cambios locales se guardan pero no se suben.
     celular.aprobar(1, 9);
     await celular.esperar(DEBOUNCE_SUBIDA_MS);
     await celular.ocultar();
@@ -516,14 +493,12 @@ describe("mantenerse al día entre dispositivos", () => {
     const { compu, celular } = await dosDispositivosSincronizados(aprobadas([0, 7]));
     const anterior = compu.materias;
 
-    // Recibir reemplaza el progreso por otro completamente distinto.
     compu.recibir(aprobadas([2, 9], [3, 10]));
     await compu.esperar(DEBOUNCE_SUBIDA_MS);
 
     await celular.volver();
     expect(celular.materias).toEqual(aprobadas([2, 9], [3, 10]));
 
-    // Revertir vuelve al progreso anterior y también se sube.
     compu.recibir(anterior);
     await compu.esperar(DEBOUNCE_SUBIDA_MS);
 
@@ -564,12 +539,10 @@ describe("mantenerse al día entre dispositivos", () => {
     await pestanaA.abrir();
     await pestanaB.abrir();
 
-    // La pestaña A aprueba una materia y la sube; la pestaña B la recibe por evento storage.
     pestanaA.aprobar(1, 9);
     await pestanaA.esperar(DEBOUNCE_SUBIDA_MS);
     const escriturasTrasA = drive.escrituras;
 
-    // Al volver a la pestaña B, lee la nueva versión desde localStorage: no pisa ni vuelve a subir.
     await pestanaB.volver();
     expect(drive.escrituras).toBe(escriturasTrasA);
     expect(pestanaB.materias).toEqual(aprobadas([0, 7], [1, 9]));
@@ -584,7 +557,6 @@ describe("mantenerse al día entre dispositivos", () => {
     const pestanaB = crearDispositivo(drive, { local: localCompartido, fuente: fuenteCompartida });
     await pestanaB.abrir();
 
-    // El estudiante conecta Google Drive en la pestaña A; la B sigue abierta sin conectar.
     fuenteCompartida.estado = "conectado";
     const pestanaA = crearDispositivo(drive, { local: localCompartido, fuente: fuenteCompartida });
     await pestanaA.abrir();
@@ -634,7 +606,6 @@ describe("mantenerse al día entre dispositivos", () => {
 
     compu.aprobar(1, 8);
     drive.antesDeEscribir = () => {
-      // Mientras se sube la materia 1, el estudiante aprueba la 2.
       compu.aprobar(2, 9);
     };
     await compu.esperar(DEBOUNCE_SUBIDA_MS);
@@ -643,7 +614,6 @@ describe("mantenerse al día entre dispositivos", () => {
     expect(compu.registro?.base).toEqual(aprobadas([0, 7], [1, 8]));
     expect(compu.registro?.cambiosPendientes).toBe(true);
 
-    // Al vencer el nuevo debounce, sube la materia 2 (incluso combinando si el celular subió la 3).
     celular.aprobar(3, 10);
     await celular.esperar(DEBOUNCE_SUBIDA_MS);
 
@@ -659,7 +629,6 @@ describe("mantenerse al día entre dispositivos", () => {
     fuente.token = "token-1";
     const compu = crearDispositivo(drive, { materias: aprobadas([0, 8]), fuente });
 
-    // Al primer pedido devuelve token-1 (rechazado con 401); al renovar devuelve token-2.
     fuente.tokenAlRenovar = "token-2";
 
     await compu.abrir();

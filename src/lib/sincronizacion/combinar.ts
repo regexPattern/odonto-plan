@@ -1,33 +1,22 @@
-// Combinación de progreso materia por materia contra un progreso base (ver ADR 0003).
-// Lo que cambió de un solo lado se aplica solo; solo es conflicto de sincronización una materia
-// que cambió de forma distinta en los dos lados.
-
 import type { MateriaAprobada } from "#lib/plan/calificacion.js";
 
-/** Una materia que cambió de forma distinta en el dispositivo y en Google Drive. */
 export type ConflictoMateria = {
   codigo: string;
-  /** La calificación en este dispositivo, o `null` si está sin aprobar. */
   dispositivo: number | null;
-  /** La calificación en Google Drive, o `null` si está sin aprobar. */
   drive: number | null;
 };
 
 export type ResultadoCombinacion = {
-  /** Materias aprobadas que se resolvieron automáticamente sin conflicto. */
   materias: MateriaAprobada[];
-  /** Materias que cambiaron de forma distinta en ambos lados y requieren decisión del estudiante. */
   conflictos: ConflictoMateria[];
 };
 
-/** Las calificaciones por código de materia. */
 const aMapa = (materias: readonly MateriaAprobada[]) =>
   new Map(materias.map(({ codigo, calificacion }) => [codigo, calificacion]));
 
 export const clonarMaterias = (materias: readonly MateriaAprobada[]): MateriaAprobada[] =>
   materias.map(({ codigo, calificacion }) => ({ codigo, calificacion }));
 
-/** Cuántas materias están aprobadas de un solo lado o con distinta calificación en cada uno. */
 export function contarMateriasDistintas(
   a: readonly MateriaAprobada[],
   b: readonly MateriaAprobada[],

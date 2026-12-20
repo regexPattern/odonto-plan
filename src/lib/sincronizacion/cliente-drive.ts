@@ -1,8 +1,3 @@
-// Cliente HTTP de la API de Google Drive v3 para el único archivo de progreso, en la carpeta oculta
-// de la app (`appDataFolder`, scope `drive.appdata`). El navegador habla directo con Google Drive
-// con el access token; el Worker nunca ve el progreso (ver ADR 0002). Sin tests automatizados: se
-// verifica a mano.
-
 import { ErrorRemoto, type Remoto } from "./motor.js";
 import type { ConFetch } from "./sesion.js";
 
@@ -11,7 +6,6 @@ const API = "https://www.googleapis.com/drive/v3/files";
 const SUBIDA = "https://www.googleapis.com/upload/drive/v3/files";
 
 export function crearRemotoDrive({ fetch }: ConFetch): Remoto {
-  /** El id del archivo, una vez encontrado o creado. */
   let id: string | null = null;
 
   async function pedir(token: string, url: string, init: RequestInit = {}): Promise<Response> {
@@ -63,7 +57,6 @@ export function crearRemotoDrive({ fetch }: ConFetch): Remoto {
         version: archivo.version,
         async bajarContenido() {
           const respuesta = await pedir(token, `${API}/${archivo.id}?alt=media`);
-          // Borrado entre las dos llamadas: como si no hubiera archivo.
           if (respuesta.status === 404) {
             id = null;
             return null;

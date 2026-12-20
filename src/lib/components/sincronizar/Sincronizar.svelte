@@ -56,7 +56,6 @@
     leerFragmento();
     window.addEventListener("hashchange", leerFragmento);
 
-    // Al volver de Google (`?drive=…`): abre en Google Drive y limpia la marca de la URL.
     const url = new URL(window.location.href);
     const marca = url.searchParams.get(MARCA_DRIVE);
     if (marca !== null) {

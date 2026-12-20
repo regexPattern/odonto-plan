@@ -1,7 +1,3 @@
-// Sesión de Google Drive del lado del navegador (ver ADR 0002). Pide access tokens a `/api/token`
-// y los guarda solo en memoria: nunca van a localStorage, sessionStorage ni cookies legibles.
-// También define el protocolo que comparten el navegador y el Worker: rutas, marca y respuestas.
-
 export const RUTAS_API = {
   login: "/api/login",
   callback: "/api/callback",
@@ -9,18 +5,12 @@ export const RUTAS_API = {
   logout: "/api/logout",
 } as const;
 
-/** Marca en la URL con la que el callback vuelve a la app (`?drive=conectado`, por ejemplo). */
 export const MARCA_DRIVE = "drive";
 
 const AVISOS_DRIVE = ["error", "sin-permiso", "cancelado"] as const;
 
-/**
- * Lo que informa la marca cuando la conexión no se completó: un fallo, que el estudiante desmarcó
- * el permiso de Google Drive, o que canceló en la pantalla de Google.
- */
 export type AvisoDrive = (typeof AVISOS_DRIVE)[number];
 
-/** El aviso de la marca de la URL, o `null` si la conexión se completó o la marca no se reconoce. */
 export const leerAvisoDrive = (marca: string | null): AvisoDrive | null =>
   AVISOS_DRIVE.find((aviso) => aviso === marca) ?? null;
 
@@ -31,40 +21,30 @@ export type Cuenta = {
   foto: string | null;
 };
 
-/** El cuerpo de `/api/token`: la sesión abierta, o por qué no hay una. */
 export type RespuestaToken =
   | { accessToken: string; expiresIn: number; cuenta: Cuenta }
   | { estado: "no-conectado" | "sesion-cerrada" | "error" };
 
 export type SesionDrive =
   | { estado: "conectado"; accessToken: string; cuenta: Cuenta }
-  /** Este dispositivo no tiene sesión (nunca conectó, o desconectó). */
   | { estado: "no-conectado" }
-  /** Google revocó o venció la sesión, o la cookie no se pudo leer: hay que reconectar. */
   | { estado: "sesion-cerrada" }
-  /** Sin red, o el Worker o Google fallaron: se puede reintentar más tarde. */
   | { estado: "error-pasajero" };
 
 export type FuenteDeTokens = {
-  /** El access token en memoria si sigue vigente; si no, uno nuevo del Worker. */
   obtener(): Promise<SesionDrive>;
-  /** Siempre pide uno nuevo, por ejemplo cuando Google Drive responde 401. */
   renovar(): Promise<SesionDrive>;
-  /** Revoca la sesión en el Worker. `false` si no se pudo (sin red): la sesión sigue. */
   desconectar(): Promise<boolean>;
 };
 
-/** El `fetch` del navegador, inyectado para probar los clientes HTTP con fakes. */
 export type ConFetch = {
   fetch: (url: string, init?: RequestInit) => Promise<Response>;
 };
 
 type Dependencias = ConFetch & {
-  /** Milisegundos, como `Date.now`. */
   ahora: () => number;
 };
 
-/** Se pide un token nuevo un minuto antes de que venza el anterior. */
 const MARGEN_MS = 60_000;
 
 export function esCuenta(valor: unknown): valor is Cuenta {
@@ -105,7 +85,6 @@ export function crearFuenteDeTokens({ fetch, ahora }: Dependencias): FuenteDeTok
     if (respuesta.status === 401 && (estado === "sesion-cerrada" || estado === "no-conectado")) {
       return { estado };
     }
-    // Cualquier otra respuesta (`{ estado: "error" }`, un 5xx, algo ilegible) es pasajera.
     return { estado: "error-pasajero" };
   }
 
@@ -137,7 +116,6 @@ export function crearFuenteDeTokens({ fetch, ahora }: Dependencias): FuenteDeTok
   };
 }
 
-/** La fuente de tokens de la app: una sola por pestaña, para que el token en memoria se comparta. */
 export const fuenteDeTokens = crearFuenteDeTokens({
   fetch: (url, init) => fetch(url, init),
   ahora: () => Date.now(),

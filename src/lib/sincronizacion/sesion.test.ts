@@ -8,7 +8,6 @@ const CARLOS: Cuenta = {
   foto: "https://lh3.googleusercontent.com/carlos",
 };
 
-/** El Worker falso: responde `/api/token` y `/api/logout` según su estado y cuenta las llamadas. */
 class WorkerFalso {
   estado: "conectado" | "no-conectado" | "sesion-cerrada" | "caido" | "sin-red" = "conectado";
   emitidos = 0;
