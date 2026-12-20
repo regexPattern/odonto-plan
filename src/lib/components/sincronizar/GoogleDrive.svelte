@@ -1,9 +1,9 @@
 <script lang="ts">
   import CheckCircle from "@withicons/svelte/kawaii/icons/check-circle";
   import CloudOff from "@withicons/svelte/kawaii/icons/cloud-off";
+  import Link from "@withicons/svelte/kawaii/icons/link";
   import Loader from "@withicons/svelte/kawaii/icons/loader";
-  import LogIn from "@withicons/svelte/kawaii/icons/log-in";
-  import LogOut from "@withicons/svelte/kawaii/icons/log-out";
+  import Unlink from "@withicons/svelte/kawaii/icons/unlink";
   import UserCircle from "@withicons/svelte/kawaii/icons/user-circle";
   import { registrarEvento } from "#lib/analytics.js";
   import type { ConexionDrive } from "#lib/sincronizacion/drive.svelte.js";
@@ -12,6 +12,7 @@
   import { ICONO } from "#lib/ui/icons.js";
   import Aviso from "../Aviso.svelte";
   import Conflicto from "./Conflicto.svelte";
+  import { CLASE_BOTON_PRINCIPAL } from "./styles.js";
 
   let { drive }: { drive: ConexionDrive } = $props();
 
@@ -23,7 +24,7 @@
       alerta: true,
     },
     cancelado: {
-      texto: "No se conectó tu cuenta. Podés conectarla cuando quieras.",
+      texto: "No se conectó tu cuenta. Podés conectarla cuando querás.",
       alerta: false,
     },
   };
@@ -44,15 +45,36 @@
     estabaSinConexion = sinConexion;
   });
 
+  const formatoFecha = new Intl.DateTimeFormat(undefined, {
+    dateStyle: "short",
+    timeStyle: "short",
+  });
+
+  const FINAL_VISIBLE = 10;
+  const corteEmail = (email: string) => Math.max(0, email.length - FINAL_VISIBLE);
 </script>
+
+{#snippet desconectar(clase: string, soloIcono: boolean)}
+  <button
+    type="button"
+    class={clase}
+    disabled={drive.desconectando}
+    aria-label={soloIcono ? "Desconectar" : undefined}
+    title={soloIcono ? "Desconectar" : undefined}
+    onclick={() => drive.desconectar()}
+  >
+    <Unlink {...ICONO.texto} aria-hidden="true" class="shrink-0" />
+    {#if !soloIcono}Desconectar{/if}
+  </button>
+{/snippet}
 
 {#snippet conectar(texto: string)}
   <a
     href={RUTAS_API.login}
     onclick={() => registrarEvento({ nombre: "drive-conectar-clic" })}
-    class="{boton} border-border-aprobada bg-bg-aprobada text-fg-aprobada"
+    class="{boton} {CLASE_BOTON_PRINCIPAL}"
   >
-    <LogIn {...ICONO.texto} aria-hidden="true" class="shrink-0" />
+    <Link {...ICONO.texto} aria-hidden="true" class="shrink-0" />
     {texto}
   </a>
 {/snippet}
@@ -64,9 +86,12 @@
       Revisando la conexión con Google Drive…
     </p>
   {:else if drive.estado.tipo === "no-conectado"}
-    <p class="text-sm text-texto-suave">
-      Conectá tu cuenta para mantener tu progreso al día en todos tus dispositivos.
-    </p>
+    <Aviso
+      tipo="informacion"
+      rol="note"
+      class=""
+      texto="Conectá tu cuenta para mantener tu progreso al día en todos tus dispositivos."
+    />
     {@render conectar("Conectar con Google Drive")}
   {:else if drive.estado.tipo === "sesion-cerrada"}
     <p class="text-sm text-texto-suave">Tu conexión con Google Drive se cerró.</p>
@@ -91,17 +116,34 @@
             class="size-10 shrink-0 text-texto-suave"
           />
         {/if}
-        <div class="min-w-0">
+        <div class="min-w-0 flex-1">
           {#if nombre}<p class="truncate text-sm font-medium">{nombre}</p>{/if}
-          <p class="truncate text-sm text-texto-suave">{email}</p>
+          <p class="flex text-sm text-texto-suave" title={email}>
+            <span class="truncate">{email.slice(0, corteEmail(email))}</span>
+            <span class="shrink-0 whitespace-pre">{email.slice(corteEmail(email))}</span>
+          </p>
         </div>
+        {@render desconectar(
+          "flex size-9 shrink-0 cursor-pointer items-center justify-center border border-borde-fuerte transition-[filter] hover:bg-hover hover:brightness-110 disabled:cursor-default disabled:opacity-60",
+          true,
+        )}
       </div>
     {/if}
 
     {#if drive.estado.tipo === "sincronizado"}
-      <p role="status" class="mt-3 flex items-center gap-1.5 text-sm text-texto-suave">
-        <CheckCircle {...ICONO.texto} aria-hidden="true" class="shrink-0 text-link-fuerte" />
-        Tu progreso está al día en Google Drive.
+      <p role="status" class="mt-3 flex gap-1.5 text-sm text-texto-suave">
+        <CheckCircle {...ICONO.texto} aria-hidden="true" class="mt-0.5 shrink-0 text-link-fuerte" />
+        <span>
+          Tu progreso está al día en Google Drive.
+          {#if drive.actualizado}
+            <span class="block">
+              Actualizado por última vez:
+              <time datetime={drive.actualizado.toISOString()}
+                >{formatoFecha.format(drive.actualizado)}</time
+              >
+            </span>
+          {/if}
+        </span>
       </p>
     {:else if drive.estado.tipo === "sincronizando"}
       <p role="status" class="mt-3 flex items-center gap-1.5 text-sm text-texto-suave">
@@ -122,7 +164,7 @@
         <CloudOff {...ICONO.texto} aria-hidden="true" class="mt-0.5 shrink-0" />
         <span>
           <strong class="font-medium text-texto">Sin conexión.</strong> Tus cambios están guardados en
-          este dispositivo y se van a subir cuando vuelvas a tener internet.
+          este dispositivo y se van a subir cuando volvás a tener internet.
         </span>
       </p>
     {:else if drive.estado.tipo === "formato-nuevo"}
@@ -139,15 +181,9 @@
       />
     {/if}
 
-    <button
-      type="button"
-      class="{boton} border-borde-fuerte hover:bg-hover"
-      disabled={drive.desconectando}
-      onclick={() => drive.desconectar()}
-    >
-      <LogOut {...ICONO.texto} aria-hidden="true" class="shrink-0" />
-      Desconectar
-    </button>
+    {#if !drive.cuenta}
+      {@render desconectar(`${boton} border-borde-fuerte hover:bg-hover`, false)}
+    {/if}
   {/if}
 
   {#if drive.error || aviso?.alerta}

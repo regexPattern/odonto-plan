@@ -16,11 +16,19 @@ import { type AvisoDrive, type Cuenta, fuenteDeTokens, leerAvisoDrive } from "./
 
 const leerRegistroLocal = () => normalizarRegistro(leerJson(CLAVES.sincronizacion));
 
+function fechaDeModificacion(): Date | null {
+  const modificado = leerRegistroLocal()?.modificado;
+  if (!modificado) return null;
+  const fecha = new Date(modificado);
+  return Number.isNaN(fecha.getTime()) ? null : fecha;
+}
+
 export class ConexionDrive {
   #instantanea = $state.raw<Instantanea>({ estado: { tipo: "iniciando" }, cuenta: null });
   desconectando = $state(false);
   error = $state<string | null>(null);
   aviso = $state<AvisoDrive | null>(null);
+  actualizado = $state<Date | null>(null);
   #driveRegistrado: boolean | null = null;
   #versionFoto = $state(0);
   #foto: FotoDeCuenta;
@@ -80,6 +88,7 @@ export class ConexionDrive {
     this.#desuscribirMotor = this.#motor.suscribir((instantanea) => {
       this.#instantanea = instantanea;
       const tipo = instantanea.estado.tipo;
+      this.actualizado = tipo === "sincronizado" ? fechaDeModificacion() : null;
       if (tipo === "no-conectado") this.#foto.olvidar();
       else if (tipo !== "sin-conexion")
         void this.#foto.actualizar(instantanea.cuenta?.foto ?? null);
