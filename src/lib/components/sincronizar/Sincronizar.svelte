@@ -1,106 +1,196 @@
 <script lang="ts">
-  import { replaceState } from "$app/navigation";
+  import { goto } from "$app/navigation";
   import { page } from "$app/state";
-  import AlertTriangle from "@withicons/svelte/kawaii/icons/alert-triangle";
+  import type { WithIconComponent } from "@withicons/svelte";
+  import AlertCircle from "@withicons/svelte/kawaii/icons/alert-circle";
+  import CloudOff from "@withicons/svelte/kawaii/icons/cloud-off";
   import CloudUpload from "@withicons/svelte/kawaii/icons/cloud-upload";
   import FileDown from "@withicons/svelte/kawaii/icons/file-down";
   import FileUp from "@withicons/svelte/kawaii/icons/file-up";
+  import QrCode from "@withicons/svelte/kawaii/icons/qr-code";
   import { Tabs } from "bits-ui";
   import { onMount } from "svelte";
   import { PREFIJO_FRAGMENTO } from "#lib/sincronizacion/codigo.js";
+  import { ConexionDrive } from "#lib/sincronizacion/drive.svelte.js";
+  import type { IndicadorDeEstado } from "#lib/sincronizacion/estado.js";
   import { SincronizacionManual, type Seccion } from "#lib/sincronizacion/manual.svelte.js";
+  import { MARCA_DRIVE } from "#lib/sincronizacion/sesion.js";
   import { seguirTeclado } from "#lib/ui/attachments/seguir-teclado.js";
   import { tabulable } from "#lib/ui/attachments/tabulable.js";
-  import { ICONO } from "#lib/ui/icons.js";
+  import { COLOR_ADVERTENCIA, ICONO } from "#lib/ui/icons.js";
   import ui from "#lib/ui/state.svelte.js";
+  import AlturaAnimada from "../AlturaAnimada.svelte";
+  import Aviso from "../Aviso.svelte";
   import PanelPopover from "../toolbar/PanelPopover.svelte";
   import Enviar from "./Enviar.svelte";
+  import GoogleDrive from "./GoogleDrive.svelte";
+  import GoogleDriveLogo from "./GoogleDriveLogo.svelte";
   import Recibir from "./Recibir.svelte";
 
-  const sincronizacion = new SincronizacionManual();
-  let alto = $state<number>();
+  const drive = new ConexionDrive();
+  let avisado = false;
 
-  const PESTANIAS: { valor: Seccion; nombre: string; icono: typeof FileUp }[] = [
+  $effect(() => {
+    if (drive.estado.tipo === "conflicto" && !avisado) {
+      avisado = true;
+      pestana = "drive";
+      ui.sincronizarAbierto = true;
+    }
+  });
+
+  const sincronizacion = new SincronizacionManual();
+  let pestana = $state<"drive" | "manual">("drive");
+
+  const PESTANIAS_MANUAL: { valor: Seccion; nombre: string; icono: typeof FileUp }[] = [
     { valor: "enviar", nombre: "Enviar", icono: FileUp },
     { valor: "recibir", nombre: "Recibir", icono: FileDown },
   ];
 
+  type Boton = {
+    icono: WithIconComponent;
+    animacion: { nombre: string; preset?: string };
+    etiqueta: string;
+    clase?: string;
+  };
+
+  const BOTONES: Record<IndicadorDeEstado | "normal", Boton> = {
+    normal: {
+      icono: CloudUpload,
+      animacion: { nombre: "cloud-upload", preset: "rise" },
+      etiqueta: "Sincronizar progreso",
+    },
+    "sin-conexion": {
+      icono: CloudOff,
+      animacion: { nombre: "cloud-off" },
+      etiqueta: "Sincronizar progreso: sin conexión",
+    },
+    atencion: {
+      icono: AlertCircle,
+      animacion: { nombre: "alert-circle" },
+      etiqueta: "Sincronizar progreso: requiere atención",
+      clase: COLOR_ADVERTENCIA,
+    },
+  };
+
+  const boton = $derived(BOTONES[drive.indicador ?? "normal"]);
+
+  const LISTA = "grid grid-cols-2 gap-1.5 border border-borde p-1.5";
+  const PESTANIA =
+    "flex items-center justify-center gap-1.5 px-2 py-2 text-sm font-medium hover:bg-hover data-[state=active]:bg-seleccion";
+
   function alCambiarAbierto(abierto: boolean) {
-    if (abierto) ui.deseleccionarEnMobile();
-    else sincronizacion.alCerrar();
+    if (abierto) {
+      ui.deseleccionarEnMobile();
+      return;
+    }
+    drive.limpiarMensajes();
+    sincronizacion.alCerrar();
   }
 
   onMount(() => {
     const leerFragmento = () => {
       const { hash, pathname, search } = window.location;
       if (!hash.startsWith(PREFIJO_FRAGMENTO)) return;
-      replaceState(pathname + search, page.state);
+      void goto(pathname + search, { state: page.state, shallow: true, replace: true });
+      pestana = "manual";
       sincronizacion.abrirEnlace(hash);
     };
     leerFragmento();
     window.addEventListener("hashchange", leerFragmento);
-    return () => window.removeEventListener("hashchange", leerFragmento);
+
+    const url = new URL(window.location.href);
+    const marca = url.searchParams.get(MARCA_DRIVE);
+    if (marca !== null) {
+      url.searchParams.delete(MARCA_DRIVE);
+      void goto(url.pathname + url.search + url.hash, {
+        state: page.state,
+        shallow: true,
+        replace: true,
+      });
+      drive.alVolverDeGoogle(marca);
+      pestana = "drive";
+      ui.sincronizarAbierto = true;
+    }
+
+    const detenerDrive = drive.iniciar();
+
+    return () => {
+      window.removeEventListener("hashchange", leerFragmento);
+      detenerDrive();
+    };
   });
 </script>
 
 <PanelPopover
-  etiqueta="Sincronizar progreso"
+  etiqueta={boton.etiqueta}
   titulo="Sincronizar progreso"
-  icono={CloudUpload}
-  animacion={{ nombre: "cloud-upload", preset: "rise" }}
+  iconoBoton={boton.icono}
+  iconoTitulo={CloudUpload}
+  claseIcono={boton.clase}
+  animacion={boton.animacion}
   bind:open={ui.sincronizarAbierto}
   onOpenChange={alCambiarAbierto}
   adjunto={seguirTeclado}
   class="max-h-(--bits-popover-content-available-height) w-[calc(100vw-1rem)] max-w-md [scrollbar-width:none] overflow-y-auto overscroll-contain p-4 text-base [&::-webkit-scrollbar]:hidden"
 >
-  <div
-    class="mt-3 flex gap-2 border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-900 dark:text-amber-200"
-    role="note"
-  >
-    <AlertTriangle {...ICONO.texto} aria-hidden="true" class="mt-0.5 shrink-0 texto-aviso" />
-    <p>
-      <strong class="font-medium">La sincronización es manual.</strong> Los cambios posteriores no se
-      actualizan solos, sino que tenés que irlos cargando a medida los vas registrando al final de cada
-      cuatrimestre.
-    </p>
-  </div>
-
   <Tabs.Root
-    bind:value={sincronizacion.seccion}
+    bind:value={pestana}
     activationMode="manual"
     onValueChange={() => sincronizacion.limpiarMensajes()}
-    class="mt-4"
+    class="mt-3"
   >
-    <Tabs.List class="grid grid-cols-2 gap-1.5 border border-borde p-1.5">
-      {#each PESTANIAS as { valor, nombre, icono: Icono } (valor)}
-        <Tabs.Trigger
-          {@attach tabulable}
-          value={valor}
-          class="flex items-center justify-center gap-1.5 px-2 py-2 text-sm font-medium hover:bg-hover data-[state=active]:bg-seleccion"
-        >
-          <Icono {...ICONO.texto} aria-hidden="true" class="shrink-0 text-link-fuerte" />
-          {nombre}
-        </Tabs.Trigger>
-      {/each}
+    <Tabs.List class={LISTA}>
+      <Tabs.Trigger {@attach tabulable} value="drive" class={PESTANIA}>
+        <GoogleDriveLogo />
+        Google Drive
+      </Tabs.Trigger>
+      <Tabs.Trigger {@attach tabulable} value="manual" class={PESTANIA}>
+        <QrCode {...ICONO.texto} aria-hidden="true" class="shrink-0 text-link-fuerte" />
+        Manual
+      </Tabs.Trigger>
     </Tabs.List>
-    <div
-      class="-m-1 overflow-hidden p-1 transition-[height] duration-200 ease-out motion-reduce:transition-none"
-      style:height={alto === undefined ? undefined : `${alto + 8}px`}
-    >
-      <div bind:clientHeight={alto}>
-        <Tabs.Content value="enviar" class="pt-4 outline-none">
-          <Enviar {sincronizacion} />
-        </Tabs.Content>
-        <Tabs.Content value="recibir" class="pt-4 outline-none">
-          <Recibir {sincronizacion} />
-        </Tabs.Content>
-      </div>
-    </div>
-  </Tabs.Root>
 
-  {#if sincronizacion.error}
-    <p role="alert" class="mt-3 text-sm texto-aviso">
-      {sincronizacion.error}
-    </p>
-  {/if}
+    <Tabs.Content value="drive" class="outline-none">
+      <AlturaAnimada>
+        <GoogleDrive {drive} />
+      </AlturaAnimada>
+    </Tabs.Content>
+
+    <Tabs.Content value="manual" class="outline-none">
+      <Aviso
+        tipo="informacion"
+        rol="note"
+        class="mt-4"
+        texto="La sincronización es manual. Al final de cada cuatrimestre, volvé a enviar tu progreso para actualizar el otro dispositivo."
+      />
+
+      <Tabs.Root
+        bind:value={sincronizacion.seccion}
+        activationMode="manual"
+        onValueChange={() => sincronizacion.limpiarMensajes()}
+        class="mt-4"
+      >
+        <Tabs.List class={LISTA}>
+          {#each PESTANIAS_MANUAL as { valor, nombre, icono: Icono } (valor)}
+            <Tabs.Trigger {@attach tabulable} value={valor} class={PESTANIA}>
+              <Icono {...ICONO.texto} aria-hidden="true" class="shrink-0 text-link-fuerte" />
+              {nombre}
+            </Tabs.Trigger>
+          {/each}
+        </Tabs.List>
+        <AlturaAnimada>
+          <Tabs.Content value="enviar" class="pt-4 outline-none">
+            <Enviar {sincronizacion} />
+          </Tabs.Content>
+          <Tabs.Content value="recibir" class="pt-4 outline-none">
+            <Recibir {sincronizacion} sincronizacionAutomaticaActiva={drive.activa} />
+          </Tabs.Content>
+        </AlturaAnimada>
+      </Tabs.Root>
+
+      {#if sincronizacion.error}
+        <Aviso tipo="error" rol="alert" texto={sincronizacion.error} />
+      {/if}
+    </Tabs.Content>
+  </Tabs.Root>
 </PanelPopover>

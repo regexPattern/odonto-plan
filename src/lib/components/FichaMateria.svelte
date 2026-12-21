@@ -7,9 +7,11 @@
   import { materiaDe } from "#lib/plan/index.js";
   import progreso from "#lib/progreso/state.svelte.js";
   import { animar } from "#lib/ui/attachments/animar.js";
-  import { agrandado, ICONO } from "#lib/ui/icons.js";
+  import { conTrazoDe, ICONO } from "#lib/ui/icons.js";
   import { esEscritorio, siguienteFrame } from "#lib/ui/screen.js";
   import ui from "#lib/ui/state.svelte.js";
+  import AlturaAnimada from "./AlturaAnimada.svelte";
+  import Aviso from "./Aviso.svelte";
 
   const flow = useSvelteFlow();
 
@@ -21,20 +23,19 @@
   let error = $state<string | null>(null);
   let ficha = $state<HTMLElement>();
 
-  // `untrack`: mover la vista lee el viewport de xyflow, que no debe volver a correr el efecto.
   $effect(() => {
     const codigo = materia?.codigo;
-    untrack(() => {
-      error = null;
-      if (codigo) void mostrar(codigo);
-    });
+    error = null;
+    if (codigo) void mostrarSinSeguirVista(codigo);
   });
 
-  // La ficha recién tiene su alto real después de pintarse.
-  async function mostrar(codigo: string) {
-    if (esEscritorio()) return mostrarMateria(flow, codigo);
+  async function mostrarSinSeguirVista(codigo: string) {
+    if (esEscritorio()) {
+      untrack(() => mostrarMateria(flow, codigo));
+      return;
+    }
     await siguienteFrame();
-    mostrarMateria(flow, codigo, ficha?.getBoundingClientRect().top);
+    untrack(() => mostrarMateria(flow, codigo, ficha?.getBoundingClientRect().top));
   }
 
   const aPosicion = (c: number | null) => (c === null ? 0 : c - CALIFICACION_MINIMA + 1);
@@ -105,7 +106,7 @@
       <div class="wm-trigger mb-2 flex items-start gap-2">
         <span class="mt-0.5 flex size-5 shrink-0 items-center justify-center" aria-hidden="true">
           <span class="flex shrink-0" {@attach animar("star", "pop")}>
-            <Star {...agrandado(ICONO.titulo, 24)} />
+            <Star {...conTrazoDe(ICONO.titulo, 24)} />
           </span>
         </span>
         <label for="calificacion" class="font-medium">Calificación</label>
@@ -123,7 +124,7 @@
           >
             {#if estado !== "bloqueada"}
               <div
-                class="absolute inset-0 rounded-full bg-(--color-slider) [clip-path:inset(0_calc(100%-var(--progreso))_0_0_round_999px)] motion-safe:transition-[clip-path,background-color] motion-safe:duration-200"
+                class="absolute inset-0 rounded-full bg-(--color-slider) [clip-path:inset(0_calc(100%-var(--progreso))_0_0_round_999px)] motion-safe:transition-[background-color] motion-safe:duration-200"
               ></div>
             {/if}
           </div>
@@ -144,30 +145,29 @@
             class="calificacion-input peer relative m-0 block h-8 w-full cursor-pointer bg-transparent p-0 outline-none aria-disabled:cursor-not-allowed"
           />
           <span
-            class="pointer-events-none absolute top-1/2 size-5 -translate-1/2 rounded-full border-2 border-white bg-(--color-slider) shadow-[0_1px_3px_rgb(0_0_0/0.35)] outline-2 outline-offset-2 outline-transparent peer-hover:scale-110 peer-focus-visible:outline-(--color-slider) peer-active:scale-110 peer-aria-disabled:scale-100 motion-safe:transition-[left,scale,background-color,outline-color] motion-safe:duration-200"
+            class="pointer-events-none absolute top-1/2 size-5 -translate-1/2 rounded-full border-2 border-white bg-(--color-slider) shadow-[0_1px_3px_rgb(0_0_0/0.35)] outline-2 outline-offset-2 outline-transparent peer-hover:scale-110 peer-focus-visible:outline-(--color-slider) peer-active:scale-110 peer-aria-disabled:scale-100 motion-safe:transition-[scale,background-color,outline-color] motion-safe:duration-200"
             style:left={ubicacion(aPosicion(calificacion))}
             aria-hidden="true"
           ></span>
         </div>
       {/key}
-      <div class="relative h-4 text-xs text-texto-tenue" aria-hidden="true">
-        {#each MARCAS as marca (marca.posicion)}
-          <span class="absolute -translate-x-1/2" style:left={ubicacion(marca.posicion)}>
-            {marca.etiqueta}
-          </span>
-        {/each}
-      </div>
-      {#if error}
-        <p id="calificacion-error" role="alert" class="mt-2 text-sm texto-aviso">
-          {error}
-        </p>
-      {/if}
+      <AlturaAnimada>
+        <div class="relative h-4 text-xs text-texto-tenue" aria-hidden="true">
+          {#each MARCAS as marca (marca.posicion)}
+            <span class="absolute -translate-x-1/2" style:left={ubicacion(marca.posicion)}>
+              {marca.etiqueta}
+            </span>
+          {/each}
+        </div>
+        {#if error}
+          <Aviso id="calificacion-error" tipo="error" rol="alert" class="mt-2" texto={error} />
+        {/if}
+      </AlturaAnimada>
     </div>
   {/if}
 </div>
 
 <style>
-  /* Los pseudo-elementos del input nativo no se pueden estilar con utilidades. */
   .calificacion-input {
     appearance: none;
     -webkit-tap-highlight-color: transparent;

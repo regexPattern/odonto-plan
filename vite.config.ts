@@ -5,6 +5,7 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   server: {
+    proxy: { "/api": "http://localhost:8787" },
     forwardConsole: {
       unhandledErrors: true,
       logLevels: ["debug", "log", "info", "warn", "error"],

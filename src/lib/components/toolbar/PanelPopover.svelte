@@ -10,7 +10,9 @@
   type Props = {
     etiqueta: string;
     titulo: string;
-    icono: WithIconComponent;
+    iconoBoton: WithIconComponent;
+    iconoTitulo?: WithIconComponent;
+    claseIcono?: string;
     animacion: { nombre: string; preset?: string };
     open?: boolean;
     onOpenChange?: (open: boolean) => void;
@@ -23,7 +25,9 @@
   let {
     etiqueta,
     titulo,
-    icono: Icono,
+    iconoBoton: IconoBoton,
+    iconoTitulo: IconoTitulo = IconoBoton,
+    claseIcono,
     animacion,
     open = $bindable(false),
     onOpenChange,
@@ -38,9 +42,11 @@
 
 <Popover.Root bind:open {onOpenChange}>
   <Popover.Trigger class="boton-herramienta wm-trigger" aria-label={etiqueta} title={etiqueta}>
-    <span class="flex shrink-0" {@attach animar(animacion.nombre, animacion.preset)}
-      ><Icono {...ICONO.control} /></span
-    >
+    {#key IconoBoton}
+      <span class="flex shrink-0" {@attach animar(animacion.nombre, animacion.preset)}
+        ><IconoBoton {...ICONO.control} class={claseIcono} /></span
+      >
+    {/key}
   </Popover.Trigger>
   <Popover.Portal>
     <Popover.Content
@@ -59,7 +65,7 @@
         <X {...ICONO.titulo} aria-hidden="true" />
       </Popover.Close>
       <h2 id={idTitulo} class="flex items-center gap-2 text-base font-medium sm:text-xl">
-        <Icono {...ICONO.titulo} aria-hidden="true" class="shrink-0 text-link-fuerte" />
+        <IconoTitulo {...ICONO.titulo} aria-hidden="true" class="shrink-0 text-link-fuerte" />
         {titulo}
       </h2>
       {@render children()}

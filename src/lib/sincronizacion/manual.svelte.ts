@@ -44,7 +44,7 @@ export class SincronizacionManual {
     this.previa = null;
     try {
       this.previa = decodificar(this.entrada);
-      registrarEvento({ nombre: "sync_previsualizado", origen, materias: this.previa.length });
+      registrarEvento({ nombre: "sync-previsualizado", origen, materias: this.previa.length });
     } catch (e) {
       this.#fallar("previsualizar", (e as Error).message);
     }
@@ -62,7 +62,7 @@ export class SincronizacionManual {
     const anterior = progreso.aprobadas;
     const error = progreso.reemplazar(this.previa);
     if (error) return this.#fallar("guardar", error);
-    registrarEvento({ nombre: "sync_aplicado", materias: this.previa.length });
+    registrarEvento({ nombre: "sync-aplicado", materias: this.previa.length });
     this.anterior = anterior;
     this.previa = null;
     this.entrada = "";
@@ -73,7 +73,7 @@ export class SincronizacionManual {
     if (!this.anterior) return;
     const error = progreso.reemplazar(this.anterior);
     if (error) return this.#fallar("guardar", error);
-    registrarEvento({ nombre: "sync_revertido" });
+    registrarEvento({ nombre: "sync-revertido" });
     this.anterior = null;
     this.#confirmar("revertido");
   }
@@ -82,7 +82,7 @@ export class SincronizacionManual {
     try {
       await this.portapapeles.copiar(id, id === "enlace" ? this.enlace : this.codigo);
       this.error = null;
-      registrarEvento({ nombre: "sync_copiado", tipo: id });
+      registrarEvento({ nombre: "sync-copiado", tipo: id });
     } catch {
       this.#fallar(
         "copiar",
@@ -93,7 +93,7 @@ export class SincronizacionManual {
 
   #fallar(etapa: "previsualizar" | "guardar" | "copiar", mensaje: string) {
     this.error = mensaje;
-    registrarEvento({ nombre: "sync_error", etapa, mensaje });
+    registrarEvento({ nombre: "sync-error", etapa, mensaje });
   }
 
   #confirmar(tipo: "recibido" | "revertido") {

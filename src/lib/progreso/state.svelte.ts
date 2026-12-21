@@ -1,17 +1,19 @@
 import { validarCambioCalificacion, type MateriaAprobada } from "#lib/plan/calificacion.js";
+import { calcularProgreso, estadoMateria, type EstadoMateria } from "#lib/plan/progreso.js";
 import {
-  calcularProgreso,
-  estadoMateria,
-  normalizarAprobadas,
-  type EstadoMateria,
-} from "#lib/plan/progreso.js";
-import { CLAVES, guardarJson, leerJson } from "#lib/storage.js";
-
-const ERROR_AL_GUARDAR = "No se pudo guardar en este dispositivo. No se aplicaron cambios.";
+  almacenNavegador,
+  StoreProgreso,
+  type OpcionesReemplazo,
+  type Suscriptor,
+} from "./store.js";
 
 class Progreso {
   #aprobadas = $state.raw<readonly MateriaAprobada[]>([]);
   cargado = $state(false);
+
+  #store = new StoreProgreso(almacenNavegador, (aprobadas) => {
+    this.#aprobadas = aprobadas;
+  });
 
   #calificaciones = $derived(new Map(this.#aprobadas.map((m) => [m.codigo, m.calificacion])));
   #codigos = $derived(new Set(this.#calificaciones.keys()));
@@ -35,22 +37,20 @@ class Progreso {
   }
 
   cargar() {
-    this.#aprobadas = normalizarAprobadas(leerJson(CLAVES.materiasAprobadas));
+    this.#store.cargar();
     this.cargado = true;
   }
 
-  cambiarCalificacion(codigo: string, calificacion: number | null): string | null {
-    const error = validarCambioCalificacion(codigo, calificacion, this.#codigos);
-    if (error) return error;
-    const resto = this.#aprobadas.filter((m) => m.codigo !== codigo);
-    return this.reemplazar(calificacion === null ? resto : [...resto, { codigo, calificacion }]);
+  suscribir(suscriptor: Suscriptor): () => void {
+    return this.#store.suscribir(suscriptor);
   }
 
-  reemplazar(materias: readonly MateriaAprobada[]): string | null {
-    const aprobadas = normalizarAprobadas(materias);
-    if (!guardarJson(CLAVES.materiasAprobadas, aprobadas)) return ERROR_AL_GUARDAR;
-    this.#aprobadas = aprobadas;
-    return null;
+  cambiarCalificacion(codigo: string, calificacion: number | null): string | null {
+    return this.#store.cambiarCalificacion(codigo, calificacion);
+  }
+
+  reemplazar(materias: readonly MateriaAprobada[], opciones?: OpcionesReemplazo): string | null {
+    return this.#store.reemplazar(materias, opciones);
   }
 }
 

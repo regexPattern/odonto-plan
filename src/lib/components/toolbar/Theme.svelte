@@ -18,7 +18,7 @@
   const elegirModo = (id: (typeof MODOS)[number]["id"]) => {
     setMode(id);
     registrarPreferencias({ modo: id });
-    registrarEvento({ nombre: "modo_elegido", modo: id });
+    registrarEvento({ nombre: "modo-elegido", modo: id });
   };
 
   const opcion =
@@ -28,7 +28,7 @@
 <PanelPopover
   etiqueta="Paleta de colores"
   titulo="Apariencia"
-  icono={Palette}
+  iconoBoton={Palette}
   animacion={{ nombre: "palette" }}
 >
   <p id="tema-descripcion" class="mt-2 text-texto-tenue">

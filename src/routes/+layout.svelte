@@ -4,7 +4,7 @@
   import { onMount } from "svelte";
   import { iniciarAnalitica, registrarEvento, registrarPreferencias } from "#lib/analytics.js";
   import favicon from "#lib/assets/favicon.svg";
-  import { SCRIPT_ARRANQUE } from "#lib/boot.js";
+  import { ETIQUETA_ARRANQUE } from "#lib/boot.js";
   import paleta from "#lib/theme/palette.svelte.js";
 
   let { children } = $props();
@@ -17,7 +17,7 @@
 </script>
 
 <svelte:head>
-  {@html `<script>${SCRIPT_ARRANQUE}</script>`}
+  {@html ETIQUETA_ARRANQUE}
   <link rel="icon" href="/favicon.ico" sizes="48x48" />
   <link rel="icon" href={favicon} type="image/svg+xml" />
 </svelte:head>

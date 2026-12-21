@@ -35,9 +35,7 @@
   async function copiarCorreo() {
     try {
       await portapapeles.copiar("correo", CORREO_SOPORTE);
-    } catch {
-      // Sin permiso para copiar: el correo sigue visible para copiarlo a mano.
-    }
+    } catch {}
   }
 
   const fila = "flex items-center gap-2 px-3 py-2 hover:bg-hover focus-visible:-outline-offset-2";
@@ -46,7 +44,7 @@
 <PanelPopover
   etiqueta="Enlaces de contacto"
   titulo="Contacto"
-  icono={IdCard}
+  iconoBoton={IdCard}
   animacion={{ nombre: "id-card" }}
 >
   <p class="mt-2 text-texto-tenue">
@@ -58,7 +56,7 @@
         <li>
           <a
             href={url}
-            onclick={() => registrarEvento({ nombre: "enlace_social_clic", red })}
+            onclick={() => registrarEvento({ nombre: "enlace-social-clic", red })}
             target="_blank"
             rel="noopener noreferrer"
             class={fila}

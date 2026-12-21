@@ -41,7 +41,7 @@
   ];
 
   function elegir(opcion: Opcion) {
-    registrarEvento({ nombre: "ayuda_opcion_clic", opcion: opcion.id });
+    registrarEvento({ nombre: "ayuda-opcion-clic", opcion: opcion.id });
     ui.ayudaAbierta = false;
     opcion.mostrar();
   }
@@ -56,7 +56,7 @@
 <PanelPopover
   etiqueta="Ayuda"
   titulo="Ayuda"
-  icono={HelpCircle}
+  iconoBoton={HelpCircle}
   animacion={{ nombre: "help-circle" }}
   bind:open={ui.ayudaAbierta}
   onOpenChange={(abierta) => ui.alCambiarAyuda(abierta)}

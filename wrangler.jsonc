@@ -1,8 +1,11 @@
 {
   "name": "odonto-plan",
   "compatibility_date": "2026-10-20",
+  "main": "./src/worker/index.ts",
   "assets": {
     "directory": "./build",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"],
   },
   "routes": [
     {

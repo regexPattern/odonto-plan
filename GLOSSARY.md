@@ -73,11 +73,11 @@ Sincronización que el estudiante hace en un momento puntual: copia el progreso 
 _Evitar_: Transferencia, importación/exportación
 
 **Sincronización automática**:
-Sincronización que, una vez activada por el estudiante, mantiene al día sus dispositivos sin que tenga que hacer nada: cada cambio de progreso en uno llega a los demás. Es la opción por defecto.
-_Evitar_: Backup, sincronización con Drive, sincronización en la nube
+Sincronización que, una vez activada por el estudiante, mantiene al día sus dispositivos sin que tenga que hacer nada: cada cambio de progreso en uno llega a los demás a través de su Google Drive. Es la opción recomendada, pero el estudiante que no la activa usa la app igual. Ante el estudiante se presenta con el nombre del servicio, Google Drive.
+_Evitar_: Backup, sincronización en la nube, Drive (a secas)
 
 **Conflicto de sincronización**:
-En una sincronización automática, situación en la que el dispositivo y lo sincronizado tienen progresos distintos y no se puede saber cuál es el bueno: al activarla en un dispositivo que ya tenía progreso, o cuando dos dispositivos cambiaron el progreso sin haberse sincronizado. Lo resuelve siempre el estudiante, eligiendo qué progreso conservar; nunca se pierde progreso sin preguntar.
+En una sincronización automática, situación en la que una misma materia cambió de forma distinta en dos dispositivos que no se habían sincronizado, y no se puede saber cuál es el cambio bueno. Por ejemplo, en uno se le cambió la calificación y en el otro se le quitó la aprobación. Si cambiaron materias distintas no hay conflicto: los cambios se combinan solos. También puede haber conflicto al activarla en un dispositivo que ya tenía otro progreso. Lo resuelve siempre el estudiante; nunca se pierde progreso sin preguntar.
 _Evitar_: Colisión, merge
 
 **Enviar**:
